@@ -27,3 +27,6 @@ builds/pcb/out/*.svg
 builds/pcb/out/*.png
 builds/pcb/out/*-backups/
 builds/pcb/out_*/
+
+# KiCad lock files (a board open in KiCad)
+*.lck

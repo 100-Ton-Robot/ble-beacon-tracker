@@ -5,7 +5,9 @@
 Writes, next to this file:
     repo_qr.txt   the repo URL as a QR code (error correction M), one character per module, '1' = dark, no border
     logo.txt      logo.svg rendered to a monochrome bitmap at its size on the board (CARRIER_LOGO, PIXEL mm per pixel),
-                  '1' = ink (black in the SVG), white shapes cut out, strokes at least CARRIER_LOGO_LINE wide
+    logo_top.txt  the same at CARRIER_LOGO_TOP's size, for the top side
+                  '1' = ink (black in the SVG), white shapes cut out, strokes at least CARRIER_LOGO_LINE wide,
+                  black fills grown by CARRIER_LOGO_GROW
 
 The board generator runs inside the KiCad image, which has neither library; it only reads these text files, so
 re-run this script (and commit its outputs) whenever the URL or the logo changes.
@@ -30,8 +32,9 @@ P = params.load(boards=["carrier"])
 FAB = params.load_fab()
 URL = "https://github.com/100-Ton-Robot/ble-beacon-tracker"
 LOGO_SVG = os.path.join(HERE, "logo.svg")
-LOGO_H = P["CARRIER_LOGO"][0]          # mm on the board
+LOGOS = {"logo.txt": P["CARRIER_LOGO"][0], "logo_top.txt": P["CARRIER_LOGO_TOP"][0]}   # bitmap: height in mm
 LOGO_LINE = max(P["CARRIER_LOGO_LINE"], FAB["FAB_SILK_LINE_MIN"])
+LOGO_GROW = P["CARRIER_LOGO_GROW"]     # mm added to the width of black-filled shapes (lettering)
 PIXEL = 0.025          # mm per bitmap pixel on the board
 CURVE_STEPS = 24       # line segments per curve when flattening
 
@@ -84,7 +87,7 @@ def ink(color):
     return not (c.red > 200 and c.green > 200 and c.blue > 200)
 
 
-def logo():
+def logo(name, LOGO_H):
     svg = SVG.parse(LOGO_SVG, reify=True)
     items = []
     for e in svg.elements():
@@ -145,6 +148,8 @@ def logo():
     for polys, f, rule, s, sw in items:
         if f is not None:
             fill(polys, rule, f)
+            if f and LOGO_GROW > 0:      # thicken ink fills (thin letter strokes) by outlining them in ink
+                stroke(polys, LOGO_GROW / mm, True)
         if s is not None:
             stroke(polys, sw, s)
     # trim empty margins
@@ -155,7 +160,7 @@ def logo():
         rows.pop()
     cols = [i for i in range(nx) if any(r[i] for r in rows)]
     rows = [r[cols[0]:cols[-1] + 1] for r in rows]
-    write_bitmap(os.path.join(HERE, "logo.txt"), rows,
+    write_bitmap(os.path.join(HERE, name), rows,
                  [f"pixel_mm {PIXEL}", f"logo.svg at {LOGO_H:g} mm tall (outlines), strokes at least {LOGO_LINE:g} mm, "
                   f"{len(rows[0])} x {len(rows)} pixels", "1 = ink; made by make_art.py"])
     return len(rows[0]), len(rows)
@@ -164,5 +169,6 @@ def logo():
 if __name__ == "__main__":
     v, n = qr()
     print(f"repo_qr.txt: version {v}, {n} x {n} modules")
-    w, h = logo()
-    print(f"logo.txt: {w} x {h} pixels")
+    for name, height in LOGOS.items():
+        w, h = logo(name, height)
+        print(f"{name}: {w} x {h} pixels, {height:g} mm tall")

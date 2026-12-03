@@ -16,9 +16,9 @@ Wiring (relay protocol 4, see ../README.md): every port is 1 5V, 2 GND, 3 DATA, 
   Branch 1 DATA = D0 (RX in)             Branch 2 DATA = D1 (RX in)
   5V and CMD pass through to both branch ports. The XIAO's 5V pin is fed through D1, a Schottky diode (anode on the
   cable's +5V, cathode on +5V_RADIO), so a radio on USB can't back-feed the cable.
-Bottom silkscreen: the logo and a QR code of the repo URL, from the bitmaps in art/ (art/make_art.py makes them from
-art/logo.svg and the URL; re-run it when either changes), and a blank fab zone (CARRIER_FAB_ZONE) for the board
-house's order number or 2D code.
+Artwork: the logo and a QR code of the repo URL on the bottom, a smaller logo on the top, from the bitmaps in art/
+(art/make_art.py makes them from art/logo.svg and the URL; re-run it when either changes). A blank fab zone on the top
+under the XIAO (CARRIER_FAB_ZONE) takes the board house's order number or 2D code.
 Layers: top = signals and the diode; bottom = the +5V bus and the CMD bus under the XIAO; GND pour on both layers,
 none under the XIAO on the top and none in the RF keep-out.
 """
@@ -371,12 +371,16 @@ def silk(bd):
     n = len(qr) + 2 * q
     light = [[not (q <= j < n - q and q <= i < n - q and qr[j - q][i - q]) for i in range(n)] for j in range(n)]
     bitmap_silk(bd, light, qx, qy, mod, BS, mirror=True)   # silkscreen = light modules + quiet zone
-    tx = (X_DUP + DP_PAD / 2 + CARRIER_FAB_ZONE[2]) / 2
+    tx = W / 2
     ty = qy + n * mod + 1.4
     for k, line in enumerate(("BLE TRACKER CARRIER", "UP + 2 BRANCH PORTS", "D1: NO USB BACK-FEED",
                               "1 5V 2 GND 3 DATA 4 CMD")):
         txt(line, tx, ty + 1.8 * k, layer=BS, mirror=True, just="C")
-    # fab zone: marked on the drawing layer only (not fabricated)
+    # top logo, read from above
+    _, tlx, tly = CARRIER_LOGO_TOP
+    px, rows = read_bitmap(os.path.join(ART, "logo_top.txt"))
+    bitmap_silk(bd, rows, tlx, tly, px, FS, mirror=False)
+    # fab zone (top, under the XIAO): marked on the drawing layer only (not fabricated)
     zw, zh, zx, zy = CARRIER_FAB_ZONE
     bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
     bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
@@ -429,14 +433,21 @@ def bitmap_silk(bd, rows, x0, y0, px, layer, mirror):
 
 
 def fab_zone_check(bd):
-    """Silkscreen items (either side) that reach into CARRIER_FAB_ZONE."""
+    """Top silkscreen items that reach into CARRIER_FAB_ZONE, and the zone itself leaving the XIAO outline or touching
+    the IPEX4 marker."""
     zw, zh, zx, zy = CARRIER_FAB_ZONE
     bad = []
+    hw = XIAO_W / 2
+    if zx < XC - hw + 0.3 or zx + zw > XC + hw - 0.3 or zy < 0.3 or zy + zh > XIAO_L - 0.3:
+        bad.append("zone not inside the XIAO outline")
+    ix, iy = IPEX_X, XIAO_YC + XIAO_IPEX[0]
+    if zx - 1.5 < ix < zx + zw + 1.5 and zy - 1.5 < iy < zy + zh + 1.5:
+        bad.append("zone touches the IPEX4 marker")
     items = list(bd.b.GetDrawings())
     for fp in bd.b.GetFootprints():
         items += list(fp.GraphicalItems()) + [fp.Reference(), fp.Value()]
     for it in items:
-        if it.GetLayer() not in (FS, BS) or (hasattr(it, "IsVisible") and not it.IsVisible()):
+        if it.GetLayer() != FS or (hasattr(it, "IsVisible") and not it.IsVisible()):
             continue
         bb = it.GetBoundingBox()
         x0, y0 = pcbnew.ToMM(bb.GetLeft()) - OX, pcbnew.ToMM(bb.GetTop()) - OY

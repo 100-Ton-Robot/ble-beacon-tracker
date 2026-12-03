@@ -19,7 +19,9 @@ when the image was built, where known.
   (`5V G D C`, full pinout on the bottom) keep it near the sketch's 47 mm with both connector columns.
 - Added: bottom artwork. A QR code of the repo URL (0.45 mm modules, decodes from a render of the silkscreen) and
   the 100 Ton Robot logo, made into bitmaps by `boards/carrier/art/make_art.py` from `art/logo.svg` and drawn as
-  silkscreen; a blank fab zone (`CARRIER_FAB_ZONE`, both sides) for the board house's order number or 2D code.
+  silkscreen; a 9 mm logo on the top below `TO GATEWAY`; a blank fab zone (`CARRIER_FAB_ZONE`) on the top under the
+  XIAO for the board house's order number or 2D code. Logo lettering thickened (`CARRIER_LOGO_GROW`) to the
+  silkscreen minimum.
 - Changed: the sketch had the bottom-layer CMD stub to Branch 1 crossing the 5V run to Branch 2. Now 5V joins the
   branch ports in a lane between their JST and Dupont columns, and the JST-to-Dupont DATA / CMD links are on the
   top.
