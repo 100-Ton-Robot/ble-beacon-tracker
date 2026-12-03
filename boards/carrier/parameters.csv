@@ -1,1 +1,12 @@
 name,value,unit,source,group,note
+CARRIER_SIZE,50.0 37.0,mm,design,carrier,"board width (Branch side left, Up side right, top view, USB-C up) x height (USB-C edge to antenna edge). 47 x 37 in the 2026-11-22 sketch; 3 mm wider for the JST PH + Dupont columns and so the Up port's pin labels clear the 5V diode"
+CARRIER_XIAO_X,24.0,mm,design,carrier,"XIAO centre from the Branch-side (left) edge; its USB-C end sits on the top edge, nothing in the plug path"
+CARRIER_PORT_Y,6.0 20.5,mm,design,carrier,"port centres below the top edge: Up and Branch 1 level (owner, 2026-11-22), then Branch 2. The zip-tie band is the gap between them"
+CARRIER_PORT_EDGE,0.3,mm,design,carrier,JST PH housing kept this far inside the side edges (housing's deep side toward the edge)
+CARRIER_TIE_GAP,3.0,mm,design,carrier,"tie square (MOUNT_SQ) this far below the XIAO's antenna end, centred on the IPEX4 line (XIAO_IPEX), square to the pigtail"
+CARRIER_SLIT,2.5 3.0 0.5,mm,design,carrier,"strain-relief slits either side of the tie square: width, flat seat length (centred on the square), outward shift at the board edge (about 5 deg flare)"
+CARRIER_PEG,14.0,mm,design,carrier,"peg width between the slits at the tie seat (wider at the edge by 2 x the flare shift)"
+CARRIER_M3,3.2 8.0,mm,design,carrier,"two M3 mounting holes in the antenna-end corners (non-plated): hole, washer keep-out diameter (no copper, both layers)"
+CARRIER_M3_INSET,4.8 5.0,mm,design,carrier,"M3 hole centres in from the side edge and from the antenna edge"
+CARRIER_RF_KEEPOUT,1.7,mm,design,carrier,"RF keep-out (no copper either layer) starts this far inside the XIAO's antenna end and covers the tie square, peg and slit edges"
+TRACK_5V_RADIO,0.5,mm,design,carrier,"+5V_RADIO track (diode cathode to the XIAO 5V pad; one radio's current only)"

@@ -5,13 +5,13 @@ boards themselves (deck, faces, end plate) are in [`builds/pcb/`](../builds/pcb/
 
 | Folder | Board | Status |
 | --- | --- | --- |
-| [`carrier/`](carrier/README.md) | One radio, with an Up port and two branch ports, to chain or branch radios toward the gateway | not in the repo yet |
+| [`carrier/`](carrier/README.md) | One radio, with an Up port and two branch ports, to chain or branch radios toward the gateway | generated (`make_carrier.py`, DRC 0 errors), not ordered |
 | [`radio3/`](radio3/README.md) | Three radios on one board, one Up cable to the gateway | not in the repo yet |
 | [`led/`](led/README.md) | LED add-on board for the optional LED direction ring | not in the repo yet |
 | [`lib/`](lib/) | `kicad_lib.py`: KiCad 7 `pcbnew` helpers shared by every board generator, the mast boards included | in use |
 
 Each board gets its own `parameters.csv` here (empty until the board is designed), its generator and an `out/`
-folder, like [`builds/pcb/`](../builds/pcb/README.md). Its numbers load with
+folder (the carrier has all three), like [`builds/pcb/`](../builds/pcb/README.md). Its numbers load with
 `params.load(boards=["carrier"])` (plus `build=` when a build's values are needed too); a name may be in one file
 only, across [`common/`](../common/parameters.csv), both builds and every board.
 
