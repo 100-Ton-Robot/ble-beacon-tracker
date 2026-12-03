@@ -16,6 +16,9 @@ Wiring (relay protocol 4, see ../README.md): every port is 1 5V, 2 GND, 3 DATA, 
   Branch 1 DATA = D0 (RX in)             Branch 2 DATA = D1 (RX in)
   5V and CMD pass through to both branch ports. The XIAO's 5V pin is fed through D1, a Schottky diode (anode on the
   cable's +5V, cathode on +5V_RADIO), so a radio on USB can't back-feed the cable.
+Bottom silkscreen: the logo and a QR code of the repo URL, from the bitmaps in art/ (art/make_art.py makes them from
+art/logo.svg and the URL; re-run it when either changes), and a blank fab zone (CARRIER_FAB_ZONE) for the board
+house's order number or 2D code.
 Layers: top = signals and the diode; bottom = the +5V bus and the CMD bus under the XIAO; GND pour on both layers,
 none under the XIAO on the top and none in the RF keep-out.
 """
@@ -358,13 +361,89 @@ def silk(bd):
     tl, br = (TIE_C[0] - s, TIE_C[1] - s), (TIE_C[0] + s, TIE_C[1] + s)
     bd.rect(FS, at(*tl), at(*br), 0.15)
     txt("ANT TIE", TIE_C[0], TIE_C[1] - s + 1.3, just="C")
-    # bottom: what the board is, the diode and the pinout (mirrored, read from the bottom), in the open pour between
-    # the +5V bus and the CMD run, clear of the GND via
-    bx = XC - 1.0
-    for k, (line, size) in enumerate((("BLE TRACKER CARRIER", 1.0), ("1 RADIO, UP + 2 BRANCH", 1.0),
-                                      ("D1 BLOCKS USB BACK-FEED", 1.0), ("PORTS: 1 5V 2 GND 3 DATA 4 CMD", 0.9),
-                                      ("github.com/100-Ton-Robot", 0.9), ("ble-beacon-tracker", 0.9))):
-        txt(line, bx, 4.8 + 2.0 * k, size=size, layer=BS, mirror=True, just="C")
+    # bottom (read from below, so mirrored): logo, repo QR code and a few lines, clear of the fab zone
+    logo_h, lx, ly = CARRIER_LOGO
+    px, rows = read_bitmap(os.path.join(ART, "logo.txt"))
+    bitmap_silk(bd, rows, lx, ly, px, BS, mirror=True)
+    mod, qx, qy = CARRIER_QR
+    _, qr = read_bitmap(os.path.join(ART, "repo_qr.txt"))
+    q = CARRIER_QR_QUIET
+    n = len(qr) + 2 * q
+    light = [[not (q <= j < n - q and q <= i < n - q and qr[j - q][i - q]) for i in range(n)] for j in range(n)]
+    bitmap_silk(bd, light, qx, qy, mod, BS, mirror=True)   # silkscreen = light modules + quiet zone
+    tx = (X_DUP + DP_PAD / 2 + CARRIER_FAB_ZONE[2]) / 2
+    ty = qy + n * mod + 1.4
+    for k, line in enumerate(("BLE TRACKER CARRIER", "UP + 2 BRANCH PORTS", "D1: NO USB BACK-FEED",
+                              "1 5V 2 GND 3 DATA 4 CMD")):
+        txt(line, tx, ty + 1.8 * k, layer=BS, mirror=True, just="C")
+    # fab zone: marked on the drawing layer only (not fabricated)
+    zw, zh, zx, zy = CARRIER_FAB_ZONE
+    bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
+    bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
+
+
+ART = os.path.join(HERE, "art")
+
+
+def read_bitmap(path):
+    """(pixel size in mm or None, rows of bools) from an art/*.txt bitmap written by art/make_art.py."""
+    px, rows = None, []
+    for line in open(path):
+        line = line.strip()
+        if line.startswith("# pixel_mm"):
+            px = float(line.split()[2])
+        elif line and not line.startswith("#"):
+            rows.append([c == "1" for c in line])
+    return px, rows
+
+
+def bitmap_silk(bd, rows, x0, y0, px, layer, mirror):
+    """Draw the set pixels of `rows` as filled rectangles (horizontal runs, merged down the rows) with the bitmap's
+    top-left at (x0, y0) in the board frame. mirror=True flips it left-right, for the bottom side read from below."""
+    ncol = len(rows[0])
+    open_runs = {}        # (i0, i1) -> top row
+    rects = []
+    for j, r in enumerate(rows + [[False] * ncol]):
+        runs, i = set(), 0
+        while i < ncol:
+            if r[i]:
+                k = i
+                while k < ncol and r[k]:
+                    k += 1
+                runs.add((i, k))
+                i = k
+            else:
+                i += 1
+        for run in list(open_runs):
+            if run not in runs:
+                rects.append((run, open_runs.pop(run), j))
+        for run in runs:
+            open_runs.setdefault(run, j)
+    for (i0, i1), j0, j1 in rects:
+        if mirror:
+            i0, i1 = ncol - i1, ncol - i0
+        sh = bd.shape(layer, pcbnew.SHAPE_T_RECT, 0.0, fill=True)
+        sh.SetStart(K.V(*at(x0 + i0 * px, y0 + j0 * px)))
+        sh.SetEnd(K.V(*at(x0 + i1 * px, y0 + j1 * px)))
+    return len(rects)
+
+
+def fab_zone_check(bd):
+    """Silkscreen items (either side) that reach into CARRIER_FAB_ZONE."""
+    zw, zh, zx, zy = CARRIER_FAB_ZONE
+    bad = []
+    items = list(bd.b.GetDrawings())
+    for fp in bd.b.GetFootprints():
+        items += list(fp.GraphicalItems()) + [fp.Reference(), fp.Value()]
+    for it in items:
+        if it.GetLayer() not in (FS, BS) or (hasattr(it, "IsVisible") and not it.IsVisible()):
+            continue
+        bb = it.GetBoundingBox()
+        x0, y0 = pcbnew.ToMM(bb.GetLeft()) - OX, pcbnew.ToMM(bb.GetTop()) - OY
+        x1, y1 = pcbnew.ToMM(bb.GetRight()) - OX, pcbnew.ToMM(bb.GetBottom()) - OY
+        if x1 > zx and x0 < zx + zw and y1 > zy and y0 < zy + zh:
+            bad.append(f"{it.GetClass()} at ({x0:.1f}, {y0:.1f})..({x1:.1f}, {y1:.1f})")
+    return bad
 
 
 # ---------------------------------------------------------------------------------------------- outputs
@@ -469,5 +548,9 @@ if __name__ == "__main__":
         f.write("name,value\n" + "".join(f"{k},{params.fmt(v)}\n" for k, v in FAB.items()))
     print(f"fab rules: {FAB_TAG or 'master'}; board {W:g} x {H:g} mm, zip-tie band "
           f"{Y_TIE_BAND[0]:.2f}..{Y_TIE_BAND[1]:.2f} mm, tie square centre ({TIE_C[0]:.2f}, {TIE_C[1]:.2f})")
-    txt = finish(build(), "carrier")
+    bd = build()
+    bad = fab_zone_check(bd)
+    if bad:
+        sys.exit("silkscreen in the fab zone (CARRIER_FAB_ZONE):\n  " + "\n  ".join(bad))
+    txt = finish(bd, "carrier")
     print("carrier", summary(txt))

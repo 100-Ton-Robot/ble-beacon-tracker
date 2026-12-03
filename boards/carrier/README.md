@@ -21,6 +21,9 @@ So radios can chain or branch toward one gateway cable (relay protocol 4). That 
 - [`parameters.csv`](parameters.csv): the board's own numbers (`CARRIER_*`). It also reads the XIAO and tie-mount
   sizes from [`common/parameters.csv`](../../common/parameters.csv) and the track, via and clearance rules from
   [`builds/pcb/parameters.csv`](../../builds/pcb/parameters.csv), the same ones the mast boards use.
+- [`art/`](art/): the bottom artwork. `logo.svg` (100 Ton Robot logo, text as paths) and the repo URL go through
+  `art/make_art.py` (needs `segno` and `svgelements`) into `logo.txt` and `repo_qr.txt`, plain bitmaps the generator
+  draws as silkscreen. Re-run it and commit its outputs when the logo or the URL changes.
 - `out/carrier.kicad_pcb` (open it in KiCad 7 or later), `carrier.kicad_dru` (custom DRC rules, read next to the
   board), `carrier_drc.rpt`, `carrier_gerbers.zip` (Gerbers + drill files to order from), `carrier_top.svg`,
   `carrier_bottom.svg`, `fab_rules_used.csv`.
@@ -36,9 +39,17 @@ right, antenna end at the bottom. Board size `CARRIER_SIZE`.
   port. Up and Branch 1 are level (`CARRIER_PORT_Y`), and Branch 2 is below them.
 - **Zip-tie band:** the gap between Branch 1 / Up and Branch 2 has no parts except the XIAO. A tie round the whole
   board there holds the USB-C end of the XIAO down.
-- **Silkscreen:** `5V G D C` (5V, GND, DATA, CMD) beside every port's pins, one letter each so the board stays
-  narrow; `BRANCH 1`, `BRANCH 2`, `<- RADIOS` on the left, `UP`, `TO GATEWAY ->` on the right. The arrows point at
-  the edge the cable leaves from. On the bottom: what the board is, the full pinout and the repo.
+- **Silkscreen, top:** `5V G D C` (5V, GND, DATA, CMD) beside every port's pins, one letter each so the board
+  stays narrow; `BRANCH 1`, `BRANCH 2`, `<- RADIOS` on the left, `UP`, `TO GATEWAY ->` on the right. The arrows
+  point at the edge the cable leaves from.
+- **Silkscreen, bottom** (mirrored, so it reads from below): a QR code of the repo URL (`CARRIER_QR`: 0.45 mm
+  modules, version 4, error correction M, about 18.5 mm with its quiet zone; silkscreen prints the light modules,
+  so dark modules are bare mask), the logo (`CARRIER_LOGO`, strokes at least `CARRIER_LOGO_LINE`), and four lines:
+  what the board is, the diode and the full pinout.
+- **Fab zone:** `CARRIER_FAB_ZONE` (8 x 7.5 mm below `TO GATEWAY`, above the Up-side M3) has no silkscreen on either
+  side, for the board house's order number or 2D code; the generator refuses to build if anything prints there.
+  To choose where the fab prints, put its marker text there (for example JLCPCB's `JLCJLCJLCJLC`) in your own
+  copy; the committed board has none.
 - **Antenna end:** the pigtail leaves the IPEX4 straight toward the antenna edge. A 12.5 mm tie-mount square
   (`MOUNT_SQ`, silkscreen only) sits `CARRIER_TIE_GAP` below the XIAO, centred on the IPEX4 line. Two slits
   (`CARRIER_SLIT`) cut in from the edge on either side of it: a 3 mm flat tie seat centred on the square, then a

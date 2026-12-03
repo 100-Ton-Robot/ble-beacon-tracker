@@ -10,3 +10,8 @@ CARRIER_M3,3.2 8.0,mm,design,carrier,"two M3 mounting holes in the antenna-end c
 CARRIER_M3_INSET,4.2 5.0,mm,design,carrier,"M3 hole centres in from the side edge and from the antenna edge (washer keep-out 0.2 mm inside the side edge)"
 CARRIER_RF_KEEPOUT,1.7,mm,design,carrier,"RF keep-out (no copper either layer) starts this far inside the XIAO's antenna end and covers the tie square and the slits"
 TRACK_5V_RADIO,0.5,mm,design,carrier,"+5V_RADIO track (diode cathode to the XIAO 5V pad; one radio's current only)"
+CARRIER_LOGO,15.0 9.0 1.0,mm,design,carrier,"bottom silkscreen logo (art/logo.svg via art/make_art.py): height, then left and top edge in the top-view board frame; drawn mirrored so it reads from the bottom"
+CARRIER_LOGO_LINE,0.2,mm,design,carrier,"logo strokes thinner than this on the board are drawn this wide (silkscreen minimum is FAB_SILK_LINE_MIN)"
+CARRIER_QR,0.45 20.0 0.6,mm,design,carrier,"bottom silkscreen QR code of the repo URL (art/repo_qr.txt): module size, then left and top edge of its quiet zone in the top-view board frame. Silkscreen prints the light modules and the quiet zone, so dark modules are bare solder mask"
+CARRIER_QR_QUIET,4,count,spec,carrier,QR quiet zone in modules (ISO/IEC 18004)
+CARRIER_FAB_ZONE,8.0 7.5 35.0 20.0,mm,design,carrier,"area left blank on both sides for the board house's order number or 2D code (owner pick 2026-12-03: below TO GATEWAY, above the Up-side M3): width, height, left and top edge in the top-view board frame. No silkscreen there on either side (checked by make_carrier.py)"

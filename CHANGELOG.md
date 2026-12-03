@@ -17,6 +17,9 @@ when the image was built, where known.
   USB can't back-feed the cable. Antenna end: a tie square on the IPEX4 line, strain-relief slits with a 5 deg
   flare, two M3 holes and an RF keep-out on both layers. Board 47.5 x 37 mm: one-letter pin labels on the top
   (`5V G D C`, full pinout on the bottom) keep it near the sketch's 47 mm with both connector columns.
+- Added: bottom artwork. A QR code of the repo URL (0.45 mm modules, decodes from a render of the silkscreen) and
+  the 100 Ton Robot logo, made into bitmaps by `boards/carrier/art/make_art.py` from `art/logo.svg` and drawn as
+  silkscreen; a blank fab zone (`CARRIER_FAB_ZONE`, both sides) for the board house's order number or 2D code.
 - Changed: the sketch had the bottom-layer CMD stub to Branch 1 crossing the 5V run to Branch 2. Now 5V joins the
   branch ports in a lane between their JST and Dupont columns, and the JST-to-Dupont DATA / CMD links are on the
   top.
