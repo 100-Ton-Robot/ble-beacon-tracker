@@ -15,8 +15,8 @@ when the image was built, where known.
   on the left. Each port has a JST PH 2.0 mm vertical header (as the rev 3 deck's J1) and a 2.54 mm Dupont header
   on the same nets. 5V reaches the radio through a Schottky (D1, B5819W SOD-123, always fitted), so a radio on
   USB can't back-feed the cable. Antenna end: a tie square on the IPEX4 line, strain-relief slits with a 5 deg
-  flare, two M3 holes and an RF keep-out on both layers. Board 50 x 37 mm (the sketch's 47 mm plus room for the
-  connector columns and the pin labels).
+  flare, two M3 holes and an RF keep-out on both layers. Board 47.5 x 37 mm: one-letter pin labels on the top
+  (`5V G D C`, full pinout on the bottom) keep it near the sketch's 47 mm with both connector columns.
 - Changed: the sketch had the bottom-layer CMD stub to Branch 1 crossing the 5V run to Branch 2. Now 5V joins the
   branch ports in a lane between their JST and Dupont columns, and the JST-to-Dupont DATA / CMD links are on the
   top.

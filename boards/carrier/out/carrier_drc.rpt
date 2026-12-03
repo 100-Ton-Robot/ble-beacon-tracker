@@ -1,51 +1,51 @@
 ** Drc report for /work/boards/carrier/out/carrier.kicad_pcb **
-** Created on 2026-12-03 19:29:00 **
+** Created on 2026-12-03 19:36:30 **
 
 ** Found 14 DRC violations **
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; Severity: warning
-    @(75.0000 mm, 81.5000 mm): Line on Edge.Cuts
-    @(90.0000 mm, 102.6000 mm): Line on F.Silkscreen
+    @(76.2500 mm, 81.5000 mm): Line on Edge.Cuts
+    @(90.0500 mm, 102.6000 mm): Line on F.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; Severity: warning
-    @(75.0000 mm, 81.5000 mm): Line on Edge.Cuts
-    @(108.0000 mm, 81.4000 mm): Line on F.Silkscreen
+    @(76.2500 mm, 81.5000 mm): Line on Edge.Cuts
+    @(108.0500 mm, 81.4000 mm): Line on F.Silkscreen
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(78.1500 mm, 84.5000 mm): Footprint J2
+    @(99.0500 mm, 92.0000 mm): Footprint U1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(117.3900 mm, 83.6900 mm): Footprint J4
+    @(116.1400 mm, 83.6900 mm): Footprint J4
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(82.6100 mm, 83.6900 mm): Footprint J5
+    @(83.8600 mm, 83.6900 mm): Footprint J5
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(111.1000 mm, 84.4500 mm): Footprint D1
+    @(80.4500 mm, 113.5000 mm): Footprint H1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(78.1500 mm, 99.0000 mm): Footprint J3
+    @(79.4000 mm, 84.5000 mm): Footprint J2
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(82.6100 mm, 98.1900 mm): Footprint J6
+    @(79.4000 mm, 99.0000 mm): Footprint J3
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(79.8000 mm, 113.5000 mm): Footprint H1
+    @(111.1500 mm, 84.4500 mm): Footprint D1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(99.0000 mm, 92.0000 mm): Footprint U1
+    @(121.2900 mm, 84.5000 mm): Footprint J1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(122.5400 mm, 84.5000 mm): Footprint J1
+    @(83.8600 mm, 98.1900 mm): Footprint J6
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(120.2000 mm, 113.5000 mm): Footprint H2
+    @(119.5500 mm, 113.5000 mm): Footprint H2
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
-    @(90.0000 mm, 102.6000 mm): Line on F.Silkscreen
+    @(90.0500 mm, 102.6000 mm): Line on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
-    @(108.0000 mm, 81.4000 mm): Line on F.Silkscreen
+    @(108.0500 mm, 81.4000 mm): Line on F.Silkscreen
 
 ** Found 0 unconnected pads **
 

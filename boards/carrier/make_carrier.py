@@ -94,7 +94,8 @@ X_BUS = {s: (X_JST[s] + PH_PAD_ACROSS / 2 + X_DUP - DP_PAD / 2) / 2 for s in PH_
 LABEL_GAP = 0.65                           # pin labels start this far past the Dupont pads (clear of its outline)
 
 # Routing lanes (board frame). Left (Branch side): D0 / D1 verticals on the top, CMD bus vertical on the bottom.
-X_D0, X_D1 = 10.4, 11.8
+X_D0 = X_DUP + DP_PAD / 2 + 0.95
+X_D1 = X_D0 + 1.4
 X_CMD_L = X_DUP + DP_PAD / 2 + 0.95
 # Right (Up side): the diode column, the GND via, the D10 vertical and the CMD via
 X_DIODE = XC + PAD_OUT + 1.5                # courtyard clear of the XIAO pad rows
@@ -122,7 +123,7 @@ PORTS = {"B1": ("L", Y1), "B2": ("L", Y2), "UP": ("R", Y1)}
 PINS = {name: port_pins(*v) for name, v in PORTS.items()}
 DATA_NET = {"UP": "DATA_UP", "B1": "DATA_B1", "B2": "DATA_B2"}
 PIN_NETS = lambda port: {1: "+5V", 2: "GND", 3: DATA_NET[port], 4: "CMD"}  # noqa: E731
-PIN_LABELS = {1: "5V", 2: "GND", 3: "DATA", 4: "CMD"}
+PIN_LABELS = {1: "5V", 2: "G", 3: "D", 4: "C"}      # short, so the board stays narrow; full names on the bottom
 
 # antenna end: tie square, slits, M3 holes, RF keep-out
 IPEX_X = XC - XIAO_IPEX[1]                 # the pigtail leaves the IPEX4 straight toward the antenna edge
@@ -145,15 +146,16 @@ def outline():
             (0, H)]
 
 
-def rf_keepout():
-    """No copper, both layers: under the XIAO's antenna end and beyond, widened over the tie square, peg and slits."""
+def rf_keepouts():
+    """No copper, both layers: under the XIAO's antenna end and beyond, over the tie square, and round the slits."""
     x0, x1 = XC - XIAO_W / 2, XC + XIAO_W / 2
     yk = XIAO_END - CARRIER_RF_KEEPOUT
-    wx0 = PEG_L - SLIT_W - FLARE - EDGE_CLEAR
-    wx1 = PEG_R + SLIT_W + FLARE + EDGE_CLEAR
-    wy = TIE_C[1] - MOUNT_SQ / 2 - 0.5
-    return [(x0, yk), (x1, yk), (x1, wy), (max(x1, wx1), wy), (max(x1, wx1), H + 1), (min(x0, wx0), H + 1),
-            (min(x0, wx0), wy), (x0, wy)]
+    s = MOUNT_SQ / 2 + 0.5
+    sx0 = PEG_L - SLIT_W - FLARE - EDGE_CLEAR
+    sx1 = PEG_R + SLIT_W + FLARE + EDGE_CLEAR
+    sy = SEAT_TOP - EDGE_CLEAR
+    rects = [(x0, yk, x1, H + 1), (TIE_C[0] - s, TIE_C[1] - s, TIE_C[0] + s, H + 1), (sx0, sy, sx1, H + 1)]
+    return [[(a, b), (c, b), (c, d), (a, d)] for a, b, c, d in rects]
 
 
 # ---------------------------------------------------------------------------------------------- footprints
@@ -324,7 +326,8 @@ def pours(bd):
     ls.AddLayer(F)
     bd.keepout(ls, path([(XC - hw, 0), (XC + hw, 0), (XC + hw, XIAO_L), (XC - hw, XIAO_L)]),
                tracks=False, vias=True, pads=False, pours=True)
-    bd.keepout(both_layers(), path(rf_keepout()), tracks=True, vias=True, pads=False, pours=True)
+    for k in rf_keepouts():
+        bd.keepout(both_layers(), path(k), tracks=True, vias=True, pads=False, pours=True)
 
 
 def silk(bd):
@@ -346,7 +349,7 @@ def silk(bd):
     b1 = Y_TIE_BAND[0]
     l1, l2 = b1 + 1.1, b1 + 2.9
     txt("BRANCH 1", 0.8, l1)
-    txt("<- TO RADIOS", 0.8, l2)
+    txt("<- RADIOS", 0.8, l2)
     txt("BRANCH 2", 0.8, Y2 + 1.5 * DP_PITCH + DP_PAD / 2 + 1.2)
     txt("UP", W - 0.8, l1, just="R")
     txt("TO GATEWAY ->", W - 0.8, l2, just="R")

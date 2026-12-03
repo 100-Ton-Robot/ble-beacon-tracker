@@ -36,9 +36,9 @@ right, antenna end at the bottom. Board size `CARRIER_SIZE`.
   port. Up and Branch 1 are level (`CARRIER_PORT_Y`), and Branch 2 is below them.
 - **Zip-tie band:** the gap between Branch 1 / Up and Branch 2 has no parts except the XIAO. A tie round the whole
   board there holds the USB-C end of the XIAO down.
-- **Silkscreen:** `5V GND DATA CMD` beside every port's pins; `BRANCH 1`, `BRANCH 2`, `<- TO RADIOS` on the left,
-  `UP`, `TO GATEWAY ->` on the right. The arrows point at the edge the cable leaves from. On the bottom: what the
-  board is, the pinout and the repo.
+- **Silkscreen:** `5V G D C` (5V, GND, DATA, CMD) beside every port's pins, one letter each so the board stays
+  narrow; `BRANCH 1`, `BRANCH 2`, `<- RADIOS` on the left, `UP`, `TO GATEWAY ->` on the right. The arrows point at
+  the edge the cable leaves from. On the bottom: what the board is, the full pinout and the repo.
 - **Antenna end:** the pigtail leaves the IPEX4 straight toward the antenna edge. A 12.5 mm tie-mount square
   (`MOUNT_SQ`, silkscreen only) sits `CARRIER_TIE_GAP` below the XIAO, centred on the IPEX4 line. Two slits
   (`CARRIER_SLIT`) cut in from the edge on either side of it: a 3 mm flat tie seat centred on the square, then a
