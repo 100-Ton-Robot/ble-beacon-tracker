@@ -6,6 +6,19 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Three-radio board (2026-12-03)
+
+- Added: `boards/radio3/make_radio3.py`, the three-radio board generator (KiCad 7), its numbers in
+  `boards/radio3/parameters.csv` (`RADIO3_*`) and the outputs in `boards/radio3/out/` (board, DRC report with 0
+  errors and 0 unconnected, Gerber + drill zip, top / bottom SVGs). Three XIAO nRF54L15 in a row (radio 2, head,
+  radio 3) wired as a fixed star for relay protocol 4: head D10 to the Up port, radio 2 / radio 3 D10 to head D0 /
+  D1, CMD to every D7. Only the Up port (JST PH 2.0 mm + 2.54 mm Dupont, 1 5V 2 GND 3 DATA 4 CMD), no branch
+  ports. One shared Schottky (D1, B5819W) from the cable's 5V to all three radios. Every part on the top. Per
+  radio, a tie square with strain-relief slits and an RF keep-out, as on the carrier; four corner M3 holes; a
+  zip-tie band across the USB-C ends. Board 90.7 x 37 mm, the least the corner M3 keep-outs allow.
+- Added: artwork from the carrier's bitmaps: bottom logo and repo QR code (decodes from a render of the bottom
+  silkscreen), five bottom lines (star wiring, diode, pinout), 9 mm top logo, blank fab zone under the head.
+
 ### Carrier board (2026-12-03)
 
 - Added: `boards/carrier/make_printable.py` and its output `boards/carrier/out/carrier_printable.pdf` / `.svg`, a
