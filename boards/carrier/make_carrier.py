@@ -17,8 +17,8 @@ Wiring (relay protocol 4, see ../README.md): every port is 1 5V, 2 GND, 3 DATA, 
   5V and CMD pass through to both branch ports. The XIAO's 5V pin is fed through D1, a Schottky diode (anode on the
   cable's +5V, cathode on +5V_RADIO), so a radio on USB can't back-feed the cable.
 Artwork: the logo and a QR code of the repo URL on the bottom, a smaller logo on the top, from the bitmaps in art/
-(art/make_art.py makes them from art/logo.svg and the URL; re-run it when either changes). A blank fab zone on the top
-under the XIAO (CARRIER_FAB_ZONE) takes the board house's order number or 2D code.
+(art/make_art.py makes them from art/logo.svg and the URL; re-run it when either changes). CARRIER_FAB_ZONE, empty by
+default, can keep an area free of silkscreen for a board house's order number or 2D code (see its note).
 Layers: top = signals and the diode; bottom = the +5V bus and the CMD bus under the XIAO; GND pour on both layers,
 none under the XIAO on the top and none in the RF keep-out.
 """
@@ -380,10 +380,11 @@ def silk(bd):
     _, tlx, tly = CARRIER_LOGO_TOP
     px, rows = read_bitmap(os.path.join(ART, "logo_top.txt"))
     bitmap_silk(bd, rows, tlx, tly, px, FS, mirror=False)
-    # fab zone (top, under the XIAO): marked on the drawing layer only (not fabricated)
-    zw, zh, zx, zy = CARRIER_FAB_ZONE
-    bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
-    bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
+    # optional fab zone (top): marked on the drawing layer only (not fabricated)
+    if CARRIER_FAB_ZONE:
+        zw, zh, zx, zy = CARRIER_FAB_ZONE
+        bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
+        bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
 
 
 ART = os.path.join(HERE, "art")
@@ -434,7 +435,9 @@ def bitmap_silk(bd, rows, x0, y0, px, layer, mirror):
 
 def fab_zone_check(bd):
     """Top silkscreen items that reach into CARRIER_FAB_ZONE, and the zone itself leaving the XIAO outline or touching
-    the IPEX4 marker."""
+    the IPEX4 marker. Nothing to check when CARRIER_FAB_ZONE is empty (the default)."""
+    if not CARRIER_FAB_ZONE:
+        return []
     zw, zh, zx, zy = CARRIER_FAB_ZONE
     bad = []
     hw = XIAO_W / 2

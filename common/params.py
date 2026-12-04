@@ -83,9 +83,10 @@ def _num(tok, unit):
 
 
 def parse(value, unit=""):
+    """Numbers from a value cell; an empty cell is None (an optional setting left unset, e.g. *_FAB_ZONE)."""
     toks = value.split()
     if not toks:
-        raise ValueError("empty value")
+        return None
     vals = tuple(_num(t, unit) for t in toks)
     return vals[0] if len(vals) == 1 else vals
 

@@ -63,9 +63,12 @@ Top view, every XIAO's USB-C end on the top edge (nothing in a plug path), anten
   the repo URL (`RADIO3_QR`, 0.45 mm modules; placed between the head's D1 via and its via column so no via
   lands in it; it decodes from a render of the bottom silkscreen) and five lines: what the board is, the star
   wiring, the diode and the Up pinout. The lines sit below the CMD bus, above the slit seats.
-- **Fab zone:** `RADIO3_FAB_ZONE` (10 x 8 mm on the top, under the head XIAO, hidden once it is fitted) has no
-  silkscreen, for the board house's order number or 2D code; the generator refuses to build if anything prints
-  there, or if the zone leaves the head's outline or touches its IPEX4 marker.
+- **Fab zone (optional, off by default):** `RADIO3_FAB_ZONE` is empty, so no area is reserved. JLCPCB no longer
+  prints order numbers on new orders (since May 2026) and needs neither a space nor a `JLCJLCJLCJLC` marker. For a
+  board house that still prints an order number or 2D code where you mark it, set the zone (width, height, left and
+  top edge, mm; for example `10.0 8.0 42.2 5.0`, under the head XIAO and hidden once it is fitted) and put that
+  house's marker text there in your own copy. When set, the generator draws it on User.Drawings and refuses to build
+  if anything prints there, or if the zone leaves the head's outline or touches its IPEX4 marker.
 
 ## Wiring
 

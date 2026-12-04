@@ -6,6 +6,14 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Fab zone optional (2026-12-04)
+
+- Changed: `CARRIER_FAB_ZONE` and `RADIO3_FAB_ZONE` are empty by default, so no area is reserved for an order
+  number: JLCPCB no longer prints order numbers on new orders (since May 2026) and needs no space or
+  `JLCJLCJLCJLC` marker. The generators keep the zone and its checks for a board house that does; the parameter
+  notes and board READMEs say how to set it. `common/params.py` reads an empty value as unset (None) instead of
+  refusing it. Generated outputs no longer carry the `FAB MARK` drawing.
+
 ### Module radio notes (2026-12-03)
 
 - Docs: `docs/module_radio/`, design notes for a later radio board (not built): why a bare nRF54L15 module with a

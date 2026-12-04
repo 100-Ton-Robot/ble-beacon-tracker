@@ -66,11 +66,12 @@ right, antenna end at the bottom. Board size `CARRIER_SIZE`.
   so dark modules are bare mask), the logo (`CARRIER_LOGO`), and four lines: what the board is, the diode and the
   full pinout. In both logos, outlines are at least `CARRIER_LOGO_LINE` wide and the lettering is thickened by
   `CARRIER_LOGO_GROW`, so letter strokes reach the silkscreen minimum.
-- **Fab zone:** `CARRIER_FAB_ZONE` (10 x 8 mm on the top, under the XIAO, hidden once the radio is fitted) has no
-  silkscreen, for the board house's order number or 2D code; the generator refuses to build if anything prints
-  there, or if the zone leaves the XIAO outline or touches the IPEX4 marker.
-  To choose where the fab prints, put its marker text there (for example JLCPCB's `JLCJLCJLCJLC`) in your own
-  copy; the committed board has none.
+- **Fab zone (optional, off by default):** `CARRIER_FAB_ZONE` is empty, so no area is reserved. JLCPCB no longer
+  prints order numbers on new orders (since May 2026) and needs neither a space nor a `JLCJLCJLCJLC` marker. For a
+  board house that still prints an order number or 2D code where you mark it, set the zone (width, height, left and
+  top edge, mm; for example `10.0 8.0 17.8 5.0`, under the XIAO and hidden once the radio is fitted) and put that
+  house's marker text there in your own copy. When set, the generator draws it on User.Drawings and refuses to build
+  if anything prints there, or if the zone leaves the XIAO outline or touches the IPEX4 marker.
 - **Antenna end:** the pigtail leaves the IPEX4 straight toward the antenna edge. A 12.5 mm tie-mount square
   (`MOUNT_SQ`, silkscreen only) sits `CARRIER_TIE_GAP` below the XIAO, centred on the IPEX4 line. Two slits
   (`CARRIER_SLIT`) cut in from the edge on either side of it: a 3 mm flat tie seat centred on the square, then a

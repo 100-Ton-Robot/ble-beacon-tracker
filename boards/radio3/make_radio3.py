@@ -376,10 +376,11 @@ def silk(bd):
     _, tlx, tly = RADIO3_LOGO_TOP
     px, rows = read_bitmap(os.path.join(ART, "logo_top.txt"))
     bitmap_silk(bd, rows, tlx, tly, px, FS, mirror=False)
-    # fab zone (top, under the head): marked on the drawing layer only
-    zw, zh, zx, zy = RADIO3_FAB_ZONE
-    bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
-    bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
+    # optional fab zone (top): marked on the drawing layer only
+    if RADIO3_FAB_ZONE:
+        zw, zh, zx, zy = RADIO3_FAB_ZONE
+        bd.rect(pcbnew.Dwgs_User, at(zx, zy), at(zx + zw, zy + zh), 0.1)
+        bd.text(pcbnew.Dwgs_User, "FAB MARK", at(zx + zw / 2, zy + zh / 2), 1.0)
 
 
 def read_bitmap(path):
@@ -432,24 +433,26 @@ def bbox_mm(it):
 
 
 def board_checks(bd):
-    """Checks on the built board: nothing printed in the fab zone, and no part but the XIAOs in the zip-tie band."""
+    """Checks on the built board: nothing printed in the fab zone (when RADIO3_FAB_ZONE is set; empty by default), and
+    no part but the XIAOs in the zip-tie band."""
     bad = []
-    zw, zh, zx, zy = RADIO3_FAB_ZONE
-    hw = XIAO_W / 2
-    if zx < XC1 - hw + 0.3 or zx + zw > XC1 + hw - 0.3 or zy < 0.3 or zy + zh > XIAO_L - 0.3:
-        bad.append("fab zone not inside the head XIAO's outline")
-    ix, iy = IPEX["U1"], XIAO_YC + XIAO_IPEX[0]
-    if zx - 1.5 < ix < zx + zw + 1.5 and zy - 1.5 < iy < zy + zh + 1.5:
-        bad.append("fab zone touches the IPEX4 marker")
-    items = list(bd.b.GetDrawings())
-    for fp in bd.b.GetFootprints():
-        items += list(fp.GraphicalItems()) + [fp.Reference(), fp.Value()]
-    for it in items:
-        if it.GetLayer() != FS or (hasattr(it, "IsVisible") and not it.IsVisible()):
-            continue
-        x0, y0, x1, y1 = bbox_mm(it)
-        if x1 > zx and x0 < zx + zw and y1 > zy and y0 < zy + zh:
-            bad.append(f"silkscreen in the fab zone: {it.GetClass()} at ({x0:.1f}, {y0:.1f})..({x1:.1f}, {y1:.1f})")
+    if RADIO3_FAB_ZONE:
+        zw, zh, zx, zy = RADIO3_FAB_ZONE
+        hw = XIAO_W / 2
+        if zx < XC1 - hw + 0.3 or zx + zw > XC1 + hw - 0.3 or zy < 0.3 or zy + zh > XIAO_L - 0.3:
+            bad.append("fab zone not inside the head XIAO's outline")
+        ix, iy = IPEX["U1"], XIAO_YC + XIAO_IPEX[0]
+        if zx - 1.5 < ix < zx + zw + 1.5 and zy - 1.5 < iy < zy + zh + 1.5:
+            bad.append("fab zone touches the IPEX4 marker")
+        items = list(bd.b.GetDrawings())
+        for fp in bd.b.GetFootprints():
+            items += list(fp.GraphicalItems()) + [fp.Reference(), fp.Value()]
+        for it in items:
+            if it.GetLayer() != FS or (hasattr(it, "IsVisible") and not it.IsVisible()):
+                continue
+            x0, y0, x1, y1 = bbox_mm(it)
+            if x1 > zx and x0 < zx + zw and y1 > zy and y0 < zy + zh:
+                bad.append(f"silkscreen in the fab zone: {it.GetClass()} at ({x0:.1f}, {y0:.1f})..({x1:.1f}, {y1:.1f})")
     b0, b1 = Y_TIE_BAND
     for fp in bd.b.GetFootprints():
         if fp.GetReference().startswith("U"):
