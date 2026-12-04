@@ -6,6 +6,14 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Module radio notes (2026-12-03)
+
+- Docs: `docs/module_radio/`, design notes for a later radio board (not built): why a bare nRF54L15 module with a
+  U.FL connector instead of the XIAO, module candidates (Raytac AN54LV-U15 preferred) and its dev kit, how a module
+  is programmed (nRF54L15-DK as the probe, 10-pin 1.27 mm SWD cable and header), the options for one USB on a
+  three-radio board, and the ESP32-S3 gateway as an SWD flasher for every radio. Decided: no security gate on
+  remote reflashing (to be recorded in `SECURITY.md` when the flasher exists). Linked from the top README.
+
 ### Three-radio board (2026-12-03)
 
 - Added: `boards/radio3/make_radio3.py`, the three-radio board generator (KiCad 7), its numbers in
