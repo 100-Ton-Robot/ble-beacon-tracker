@@ -21,6 +21,10 @@ So radios can chain or branch toward one gateway cable (relay protocol 4). That 
 - [`parameters.csv`](parameters.csv): the board's own numbers (`CARRIER_*`). It also reads the XIAO and tie-mount
   sizes from [`common/parameters.csv`](../../common/parameters.csv) and the track, via and clearance rules from
   [`builds/pcb/parameters.csv`](../../builds/pcb/parameters.csv), the same ones the mast boards use.
+- [`make_printable.py`](make_printable.py): writes [`out/carrier_printable.pdf`](out/carrier_printable.pdf) (and
+  `.svg`), a one-page sizing and build sheet: scale bars, top / bottom / mounting template at 1:1, soldering order,
+  pinout, mounting and checks before power. 210 x 279 mm, so it prints on A4 or Letter at 100 %. Re-run it after
+  `make_carrier.py`; needs `svglib` and `reportlab` for the PDF (no KiCad).
 - [`art/`](art/): the bottom artwork. `logo.svg` (100 Ton Robot logo, text as paths) and the repo URL go through
   `art/make_art.py` (needs `segno` and `svgelements`) into `logo.txt`, `logo_top.txt` and `repo_qr.txt`, plain bitmaps the generator
   draws as silkscreen. Re-run it and commit its outputs when the logo or the URL changes.

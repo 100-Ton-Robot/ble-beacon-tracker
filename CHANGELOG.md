@@ -8,6 +8,11 @@ when the image was built, where known.
 
 ### Carrier board (2026-12-03)
 
+- Added: `boards/carrier/make_printable.py` and its output `boards/carrier/out/carrier_printable.pdf` / `.svg`, a
+  one-page sizing and build sheet: 50 mm / 2 in scale bars, the top and bottom renders and a dimensioned mounting
+  template at 1:1, parts, soldering order, pinout, mounting and checks before power. The page is 210 x 279 mm, so
+  it prints on A4 or US Letter at 100 %. Its numbers come from `make_carrier.py`'s own geometry (imported without
+  KiCad); the PDF needs `svglib` and `reportlab`.
 - Added: `boards/carrier/make_carrier.py`, the carrier board generator (KiCad 7), its numbers in
   `boards/carrier/parameters.csv` (`CARRIER_*`, `TRACK_5V_RADIO`) and the outputs in `boards/carrier/out/`
   (board, DRC report with 0 errors, Gerber + drill zip, top / bottom SVGs). It has one XIAO nRF54L15 and three
