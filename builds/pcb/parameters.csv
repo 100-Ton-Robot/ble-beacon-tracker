@@ -28,7 +28,6 @@ COLLAR_LUG,3.0 12.0 8.0,mm,design,retired,"Retired in rev 3 (2026-11-23): no bay
 SW1_PAD,3.0 4.0,mm,design,retired,Retired in rev 3 (2026-11-23): service switch dropped. Rev 2: SW1 contact pads
 SW1_LOOP,8.0 5.0 2.5,mm,design,retired,Retired in rev 3 (2026-11-23): service switch dropped. Rev 2: SW1 U loop
 SW1_NECK,1.5 2.0,mm,design,retired,Retired in rev 3 (2026-11-23): service switch dropped. Rev 2: SW1 cut neck
-C1_CAN,8.0 3.5,mm,design,pcb,"Not placed on the rev 3 deck (2026-11-23): the 8 mm dual footprint (11 x 9.2 mm courtyard) has no clear spot inside the core; owner to decide (see pcb/README.md). Rev 2: C1 dual footprint, 8 mm can, SMD 8 x 10 mm pads or radial leads at this pitch, overlapping"
 ENDPLATE_STITCH,70.5 36,mm count,design,endplate,"stitching via ring on the end plate: radius, count"
 ENDPLATE_NUT_OD,50.0,mm,estimated,endplate,"1/2 in IPS faucet lock nut, estimated to cover hex / winged / flanged nuts; keep-clear ring is this + 4 mm, both sides"
 KO_CHANNEL,2.0,mm,design,endplate,knockout: routed channel width; its outer edge is ADAPTER_HOLE (the hole once broken out)

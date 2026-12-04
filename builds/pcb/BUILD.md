@@ -54,12 +54,13 @@ Gerbers are in [`out/`](out/). Order the deck that matches your duck spacing. Ev
 
 ## Bill of materials (one mast)
 
-Add up the rows for your choices. The deck carries no passives on revision 3; C1 is still open (Before ordering).
+Add up the rows for your choices. The deck's only passive is C1, an optional 1206 ceramic beside J2 that ships unpopulated.
 
 | Ref | Part | Applies to | Qty | Note |
 | --- | --- | --- | --- | --- |
 | U2-U4 | Seeed XIAO nRF54L15 (castellated, hand soldered) | `[All builds]` | 3 |  |
 | J1 | JST B4B-PH-K-S, 2.0 mm through-hole (JLCPCB / LCSC: B4B-PH-K-S(LF)(SN), C131334) | `[All builds]` | 1 | mating PHR-4 housing + SPH-002T-P0.5S crimps: the 4-wire harness to the ESP32, as the carrier Up port |
+| C1 | 10-22 uF ceramic, 1206, 10 V or more, X5R or X7R (optional, ships unpopulated) | `[All builds]` | 0-1 | 5 V input filter beside J2; fit only for a long splitter lead or resets |
 | J2 | JST B2B-PH-K-S, 2.0 mm through-hole (JLCPCB / LCSC: B2B-PH-K-S(LF)(SN), C131337) | `[PoE splitter]` `[USB power]` | 1 | mating PHR-2 + crimps on the power lead, or solder the lead into the holes |
 | - | 1/2 in HS-100 adhesive tie mount (antenna strain relief, on its <!--p:MOUNT_SQ-->12.5 mm<!--/p--> square) | `[All builds]` | 3 |  |
 | - | Corner gusset PCB | `[All builds]` | 3 | one per core corner at the deck |
@@ -104,7 +105,7 @@ Add up the rows for your choices. The deck carries no passives on revision 3; C1
 - [ ] Face tabs against the deck slots; a gusset against its face slots.
 - [ ] `[End plate]` `[Pipe]` End plate: adapter and lock nut in the knockout ring.
 - [ ] `[End plate]` `[Pipe]` A pigtail through a knockout ring gap: the IPEX4 plug edge-on in a <!--p:KO_CHANNEL-->2 mm<!--/p--> x <!--p:KO_GAP_L-->10.9 mm<!--/p--> gap (`KO_CHANNEL`; widen it if tight).
-- [ ] C1 bulk capacitor: choose an 8 mm radial can at r 19.5 mm, 194 deg (about 33 mm from J2), a 6.3 mm can at r 19 mm, 300 deg (about 7 mm from J2), or none. If fitted: 330 uF, 10 V or more, low ESR.
+- [ ] C1 (optional): a 1206 capacitor on its pads beside J2, clear of J2's pins and U4's antenna end.
 
 ## Assembly
 

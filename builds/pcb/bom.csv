@@ -1,6 +1,7 @@
 table,ref,part,applies_to,qty,note
 main,U2-U4,"Seeed XIAO nRF54L15 (castellated, hand soldered)",,3,
 main,J1,"JST B4B-PH-K-S, 2.0 mm through-hole (JLCPCB / LCSC: B4B-PH-K-S(LF)(SN), C131334)",,1,"mating PHR-4 housing + SPH-002T-P0.5S crimps: the 4-wire harness to the ESP32, as the carrier Up port"
+main,C1,"10-22 uF ceramic, 1206, 10 V or more, X5R or X7R (optional, ships unpopulated)",,0-1,"5 V input filter beside J2; fit only for a long splitter lead or resets"
 main,J2,"JST B2B-PH-K-S, 2.0 mm through-hole (JLCPCB / LCSC: B2B-PH-K-S(LF)(SN), C131337)",PoE splitter; USB power,1,"mating PHR-2 + crimps on the power lead, or solder the lead into the holes"
 main,,"1/2 in HS-100 adhesive tie mount (antenna strain relief, on its {MOUNT_SQ} square)",,3,
 main,,Corner gusset PCB,,3,one per core corner at the deck

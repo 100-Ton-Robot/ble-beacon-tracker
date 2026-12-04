@@ -145,6 +145,10 @@ UNDER_U4_V = 30.7                     # U3's lane crosses under U4 here (between
 HEAD_D0_VIA, HEAD_D1_VIA = (-12.6, 37.5), (-11.6, 39.58)
 HEAD_DATA = [(7.5, 30.0), (1.0, 26.0)]   # bottom: head D10 via -> J1 DATA (J1 on the head axis, pin 3 at u +1)
 GND_STUB_OUT = 3.0                    # J1 / J2 GND pins: bottom stub this far out, past the 5V pin's pour back-off
+C1_AT = (5.0, 21.5)                   # C1 (1206, optional) centre in J2's frame (U4, 300 deg), clockwise of J2:
+                                      # GND pad beside J2 pin 2, +5V pad toward U4's +5V lane; outside the centre clear
+C1_5V_TO = (10.5, 20.0)               # ... its +5V pad joins U4's +5V lane here (a LANE_5V point)
+C1_LABEL = (9.3, 22.5)                # "C1" between its +5V pad, U4's +5V lane and U4's outline
 
 RIGHT = ["5V", "GND", "3V3", "D10", "D9", "D8", "D7"]   # from the USB-C end (top view, USB-C up)
 LEFT = [f"D{i}" for i in range(7)]
@@ -596,6 +600,17 @@ def build_deck(spacing):
     bd.track([w1["4"], pol(RING_CMD, ang_of(w1["4"]))], "CMD", TRACK, B)
     for wp in (w1["2"], w2["2"]):
         bd.track([wp, pol(math.hypot(wp[0] - K.CX, wp[1] - K.CY) + GND_STUB_OUT, ang_of(wp))], "GND", 0.5, B)
+    # C1: optional 10-22 uF ceramic (1206) across J2, on the top, ships unpopulated. Pad 1 (+5V) clockwise, pad 2
+    # (GND) beside J2 pin 2 and tied to it on the top (J2 pin 2's barrel reaches the bottom shield).
+    j2a = J2_POS[1]
+    c1fp = bd.lib_fp("Capacitor_SMD", "C_1206_3216Metric_Pad1.33x1.80mm_HandSolder", "C1", "10-22u DNP",
+                     loc(j2a, *C1_AT), K.fp_orient(j2a, 180), {"1": "+5V", "2": "GND"})
+    c1fp.Reference().SetVisible(False)
+    c1 = {p: K.to_local(j2a, *bd.pad_xy("C1", p)) for p in ("1", "2")}
+    assert c1["1"][0] > c1["2"][0] and abs(c1["1"][1] - C1_AT[1]) < 0.01, f"C1 pads {c1}"
+    bd.track([loc(j2a, *c1["1"]), loc(j2a, *C1_5V_TO)], "+5V", TRACK_5V)
+    bd.track([loc(j2a, *c1["2"]), w2["2"]], "GND", 0.5)
+    bd.text(FS, "C1", loc(j2a, *C1_LABEL), 0.8, angle=-j2a)
     # head D10 -> J1 DATA, on the bottom under the head
     bd.track([loc(t0, VIA_U, pin_v("D10"))] + [loc(t0, u, v) for u, v in HEAD_DATA] + [w1["3"]], "DATA", TRACK, B)
 
@@ -633,6 +648,8 @@ def build_deck(spacing):
     lsb = pcbnew.LSET()
     lsb.AddLayer(B)
     for fp in list(bd.b.GetFootprints()):
+        if fp.GetReference() == "C1":   # top-only SMD pads: no need to open the shield under them
+            continue
         for p in fp.Pads():
             if p.GetNetname() == "+5V":
                 g = Polygon(pad_poly(p, GND_BACKOFF_5V)).intersection(core)

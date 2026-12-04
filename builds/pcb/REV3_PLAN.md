@@ -59,7 +59,8 @@ strip inner edge minus `CORE_MARGIN` 1 mm), as `core_ok` checks now.
 - Removed: SW1 service loop and its silk, the end plate switch hole and RUN / SERVICE silk, the
   back-feed diodes, the whole LED block (U1, R1, R2, C3, F1, J3, J4) and every LED net. The LED
   board is separate and has its own connector to the ESP32.
-- C1 bulk cap: not settled in this pass; keep it on +5V near J2 if it fits, else ask.
+- C1 bulk cap: not settled in this pass; keep it on +5V near J2 if it fits, else ask. (Settled 2026-12-04: optional
+  1206 ceramic beside J2, unpopulated by default; see README.)
 - Warning silk (deck and faces): "UNPLUG POE BEFORE USB" replaces "SET SERVICE BEFORE USB"; keep
   the disclaimer lines. Assembly steps lose the switch step.
 

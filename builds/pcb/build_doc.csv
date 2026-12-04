@@ -19,7 +19,7 @@ li,,"Face: ""Tabs on two edges. Solid copper both sides is intentional (RF refle
 li,End plate,"End plate: ""Round board, {=SLOT_COUNT} milled slots {SLOT_W} wide and a routed knockout ring with mouse-bite bridges (keep the bridges). Solid copper both sides is intentional (RF shield)."""
 end,,
 h2,,Bill of materials (one mast)
-p,,Add up the rows for your choices. The deck carries no passives on revision 3; C1 is still open (Before ordering).
+p,,"Add up the rows for your choices. The deck's only passive is C1, an optional 1206 ceramic beside J2 that ships unpopulated."
 table,,bom
 p,,**Off the boards:**
 table,,bom_more
@@ -36,7 +36,7 @@ check,Pipe,Pipe adapter in the {ADAPTER_HOLE} hole; nothing tall inside {DECK_CE
 check,,Face tabs against the deck slots; a gusset against its face slots.
 check,End plate; Pipe,End plate: adapter and lock nut in the knockout ring.
 check,End plate; Pipe,A pigtail through a knockout ring gap: the IPEX4 plug edge-on in a {KO_CHANNEL} x {=KO_GAP_L} gap (`KO_CHANNEL`; widen it if tight).
-check,,"C1 bulk capacitor: choose an 8 mm radial can at r 19.5 mm, 194 deg (about 33 mm from J2), a 6.3 mm can at r 19 mm, 300 deg (about 7 mm from J2), or none. If fitted: 330 uF, 10 V or more, low ESR."
+check,,"C1 (optional): a 1206 capacitor on its pads beside J2, clear of J2's pins and U4's antenna end."
 end,,
 h2,,Assembly
 p,,"Solder the faces before any parts go on: the XIAO pads sit close to the seam strip, so seam heat on a populated board can lift them. The deck's silkscreen carries the same list. To rework a seam later, remove the XIAOs first (`out/deck_d15_part_clearance.csv`)."

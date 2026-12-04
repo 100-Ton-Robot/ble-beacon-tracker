@@ -6,6 +6,14 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Deck C1 (2026-12-04)
+
+- Added: C1 on both decks (`deck_d15`, `deck_d31`), an optional 1206 ceramic (10-22 uF, ships unpopulated) on the top
+  beside J2: GND pad tied to J2 pin 2, +5V pad to U4's +5 V lane, clear of the 39 mm centre clearance. DRC 0 errors,
+  0 unconnected (one more "library not in configuration" warning, as for the other generated footprints). BOM row and
+  the 1:1 print check updated; `C1_CAN` removed (no can fits outside the centre clearance). Face, end plate and gusset
+  outputs are unchanged (not re-committed); `pcb_preview.png` not regenerated (no `rsvg-convert` on the build host).
+
 ### Fab zone optional (2026-12-04)
 
 - Changed: `CARRIER_FAB_ZONE` and `RADIO3_FAB_ZONE` are empty by default, so no area is reserved for an order
