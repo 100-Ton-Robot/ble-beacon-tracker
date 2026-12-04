@@ -14,6 +14,20 @@ So radios can chain or branch toward one gateway cable (relay protocol 4). That 
 | --- | --- |
 | ![top](out/carrier_top.svg) | ![bottom](out/carrier_bottom.svg) |
 
+## Print the build sheet
+
+[**`out/carrier_printable.pdf`**](out/carrier_printable.pdf) is one page, made to sit on the bench while you build a
+carrier:
+
+- **Before ordering or mounting:** the board's top, bottom and a dimensioned mounting template at 1:1. Lay a XIAO,
+  the connectors and the mast part it mounts on against it, or drill the two M3 holes through the template.
+- **While building:** parts, soldering order (D1 first, band toward the antenna end), pinout of all three ports,
+  mounting, and the multimeter checks to do before the board first gets power.
+
+Print at 100 % ("Actual size", not "Fit to page"); A4 or US Letter. Then measure the 50 mm and 2 in bars: if they
+are off, so is everything on the page. After changing `parameters.csv`, run `make_carrier.py` and then
+`make_printable.py` (`pip install svglib reportlab`) and commit the new PDF with the change.
+
 ## Files
 
 - [`make_carrier.py`](make_carrier.py): the generator. `python3 make_carrier.py` writes `out/` (add `--fab NAME` for a

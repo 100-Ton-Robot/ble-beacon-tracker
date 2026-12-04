@@ -71,13 +71,13 @@ Everything here is generated from two files of numbers: this build's [`parameter
 | `../../common/parameters.csv` | Shared with the PCB build: faces and core, duck spacing, pipe, XIAO and radio positions, enclosure, RF | You |
 | `../../common/params.py`, `../../common/layout.py` | Load the CSVs; derive the shared layout (deck size, holes, core limit) | - |
 | `shield_deck_gerbers.zip`, `shield_deck_preview.svg`, `hole_table.csv` | Deck PCB Gerbers (any fab), a picture of it, hole coordinates | `make_shield_deck.py` |
-| `hand_build_shield_deck_templates.pdf` | 1:1 printable drill templates, stack views, wiring, LED ring option, unified board option, design formulas | `make_templates.py` |
+| [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.pdf) | 1:1 printable drill templates, stack views, wiring, LED ring option, unified board option, design formulas | `make_templates.py` |
 | `plate_layout.svg`, `pipe_plate_layout.svg` | No-pipe (alt) and pipe plates for laying out in Inkscape | `make_plate_svg.py` |
 
 ### Print the templates
 
 1. `python make_templates.py`
-2. Print `hand_build_shield_deck_templates.pdf` at 100% ("Actual size", not "Fit to page").
+2. Print [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.pdf) at 100% ("Actual size", not "Fit to page").
 3. Measure both 100 mm scale bars (across the top and down the left side) on each drill template with a ruler before you drill: the printer can scale one direction and not the other.
 
 The pages, in order (pick one build type, pipe or no pipe, and print only its pages: [which pages](BUILD.md#pages-to-print)):

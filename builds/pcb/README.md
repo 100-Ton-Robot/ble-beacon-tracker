@@ -109,4 +109,4 @@ Routing is by hand in the script (no autorouter). If you move a part, re-run and
 
 ## Check a 1:1 print before ordering
 
-`out/pcb_print_1to1.pdf` has the boards at 1:1 and the design formulas page with the radio placement (`common/formulas_page.py`). The checklist is in [`BUILD.md`](BUILD.md#before-ordering-check-a-11-print).
+[`out/pcb_print_1to1.pdf`](out/pcb_print_1to1.pdf) has the boards at 1:1 and the design formulas page with the radio placement (`common/formulas_page.py`). Print it at 100% ("Actual size"), measure the 100 mm scale bars, then lay the real XIAOs, connectors and a USB-C plug on it before ordering. The checklist is in [`BUILD.md`](BUILD.md#before-ordering-check-a-11-print).

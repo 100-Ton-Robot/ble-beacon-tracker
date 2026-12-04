@@ -21,6 +21,10 @@ when the image was built, where known.
 
 ### Carrier board (2026-12-03)
 
+- Docs: a "Printables" section in the top README links all three PDFs (carrier sheet, PCB 1:1 print, hand build
+  templates) with what each is for, how to print and scale-check them, and which script makes each. The folder
+  READMEs (carrier, boards, builds/pcb, builds/hand, gateway) now link their PDFs, and the carrier README has a
+  "Print the build sheet" section.
 - Added: `boards/carrier/make_printable.py` and its output `boards/carrier/out/carrier_printable.pdf` / `.svg`, a
   one-page sizing and build sheet: 50 mm / 2 in scale bars, the top and bottom renders and a dimensioned mounting
   template at 1:1, parts, soldering order, pinout, mounting and checks before power. The page is 210 x 279 mm, so

@@ -34,7 +34,7 @@ Labels such as `[Pipe]` or `[No pipe]` name the options chosen under Decisions; 
 
 ## Pages to print
 
-From `hand_build_shield_deck_templates.pdf`; print only the pages you need.
+From [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.pdf); print only the pages you need, at 100% ("Actual size"), and measure both 100 mm scale bars before drilling.
 
 - `[Pipe]` Pages 1 (deck), 2 (pipe plate), 4 (face, make 3), 5 (pipe stack views, older layout), 6 (star wiring).
 - `[No pipe]` Pages 1, 3 (split plate), 4, 6.

@@ -15,6 +15,10 @@ folder (the carrier and radio3 have all three), like [`builds/pcb/`](../builds/p
 `params.load(boards=["carrier"])` (plus `build=` when a build's values are needed too); a name may be in one file
 only, across [`common/`](../common/parameters.csv), both builds and every board.
 
+Printables: the carrier has a one-page sizing and build sheet,
+[`carrier/out/carrier_printable.pdf`](carrier/out/carrier_printable.pdf) (1:1 board and mounting template, soldering
+order, pinout, checks before power); see [Print the build sheet](carrier/README.md#print-the-build-sheet).
+
 All of them use the same 4-pin cable on every port (1 5V, 2 GND, 3 DATA, 4 CMD) and the relay protocol 4 pins:
 D10 uplink TX, D7 command RX, D0 / D1 branch RX. That firmware is not written yet; see
 [Firmware and pins](../builds/pcb/README.md#firmware-and-pins-both-builds).
