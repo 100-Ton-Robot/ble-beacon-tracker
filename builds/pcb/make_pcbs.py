@@ -501,6 +501,228 @@ def url_text(bd, layer, pos, angle=0.0, mirror=False, size=0.9, one_line=False):
     bd.text(layer, REPO_URL.replace("Robot/", "Robot/" + sep), pos, size, angle=angle, mirror=mirror)
 
 
+# --------------------------------------------------------------------------------------------- art
+# The 100 Ton Robot logo and the repo QR code, the carrier board's bitmaps (boards/carrier/art, made by make_art.py).
+# Each piece goes to the clear spot nearest its target (centre, top view, board frame): free of pads, holes, vias,
+# tracks, silkscreen and solder mask openings on its side, inside its board's area, ART_MARGIN clear of all of them.
+ART = os.path.join(HERE, "..", "..", "boards", "carrier", "art")
+CARRIER_ART = params.load(boards=["carrier"])   # QR quiet zone; the logo heights are fixed by the bitmaps
+ART_TARGETS = {   # board: [(piece, side, [(target centre, angle), ...])]: the first option with a clear spot wins.
+    # angle: the art's up points this way (clockwise from the board's up), as the sector labels; pieces: logo (15 mm),
+    # logo_top (9 mm), qr.
+    "deck": [("logo", "B", [(pol(55, 106), 120.0), (pol(55, 225), 240.0), (pol(55, 100), 0.0)]),   # outside the core
+             ("logo_top", "F", [(pol(55, 320), 0.0)])],   # no 20 mm square is free on either side for the QR code
+    "face": [("logo", "F", [((K.CX - 31, K.CY + 30), 0.0)]), ("qr", "F", [((K.CX + 28, K.CY - 18), 0.0)])],
+    "endplate": [("logo", "B", [(pol(42, 300), 300.0), (pol(42, 300), 0.0)]),     # inside the triangle, toward
+                 ("qr", "B", [(pol(42, 180), 180.0), (pol(42, 180), 0.0)])],      # a corner: past the r 55 vias
+}
+
+
+def read_bitmap(path):
+    """(pixel size in mm or None, rows of bools) from an art/*.txt bitmap written by make_art.py."""
+    px, rows = None, []
+    for line in open(path):
+        line = line.strip()
+        if line.startswith("# pixel_mm"):
+            px = float(line.split()[2])
+        elif line and not line.startswith("#"):
+            rows.append([c == "1" for c in line])
+    return px, rows
+
+
+def art_bitmap(piece):
+    """(rows, pixel mm) of an art piece; the QR code with its quiet zone, light modules set (silkscreen prints the
+    light modules, so dark modules are bare solder mask, as on the carrier)."""
+    if piece == "qr":
+        _, qr = read_bitmap(os.path.join(ART, "repo_qr.txt"))
+        q = CARRIER_ART["CARRIER_QR_QUIET"]
+        n = len(qr) + 2 * q
+        return [[not (q <= j < n - q and q <= i < n - q and qr[j - q][i - q]) for i in range(n)]
+                for j in range(n)], ART_QR_MODULE
+    px, rows = read_bitmap(os.path.join(ART, piece + ".txt"))
+    return rows, px
+
+
+def bitmap_silk(bd, rows, x0, y0, px, layer, mirror, angle=0.0):
+    """Set pixels as filled rectangles (horizontal runs merged down the rows), top-left at (x0, y0) in the board
+    frame (top view) before turning. mirror=True flips it left-right, for the bottom read from below; angle turns it
+    about its centre so its up points that way (clockwise from the board's up; filled polygons then)."""
+    ncol = len(rows[0])
+    open_runs, rects = {}, []
+    for j, r in enumerate(rows + [[False] * ncol]):
+        runs, i = set(), 0
+        while i < ncol:
+            if r[i]:
+                k = i
+                while k < ncol and r[k]:
+                    k += 1
+                runs.add((i, k))
+                i = k
+            else:
+                i += 1
+        for run in list(open_runs):
+            if run not in runs:
+                rects.append((run, open_runs.pop(run), j))
+        for run in runs:
+            open_runs.setdefault(run, j)
+    for (i0, i1), j0, j1 in rects:
+        if mirror:
+            i0, i1 = ncol - i1, ncol - i0
+        if not angle:
+            sh = bd.shape(layer, pcbnew.SHAPE_T_RECT, 0.0, fill=True)
+            sh.SetStart(K.V(x0 + i0 * px, y0 + j0 * px))
+            sh.SetEnd(K.V(x0 + i1 * px, y0 + j1 * px))
+            continue
+        cx, cy = x0 + ncol * px / 2, y0 + len(rows) * px / 2
+        ps = pcbnew.SHAPE_POLY_SET()
+        ps.NewOutline()
+        for i, j in ((i0, j0), (i1, j0), (i1, j1), (i0, j1)):
+            q = loc(angle, x0 + i * px - cx, cy - (y0 + j * px))   # bitmap right = the frame's u, bitmap up = v
+            ps.Append(K.mm(q[0] + cx - K.CX), K.mm(q[1] + cy - K.CY))
+        sh = bd.shape(layer, pcbnew.SHAPE_T_POLY, 0.0, fill=True)
+        sh.SetPolyShape(ps)
+    return len(rects)
+
+
+def _poly_set(ps):
+    """SHAPE_POLY_SET -> shapely geometry (outlines with their holes)."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    pt = lambda c: [(pcbnew.ToMM(c.CPoint(k).x), pcbnew.ToMM(c.CPoint(k).y)) for k in range(c.PointCount())]  # noqa: E731
+    out = []
+    for i in range(ps.OutlineCount()):
+        o = pt(ps.Outline(i))
+        if len(o) >= 3:
+            out.append(Polygon(o, [pt(ps.Hole(i, h)) for h in range(ps.HoleCount(i)) if ps.Hole(i, h).PointCount() >= 3]))
+    return unary_union([g.buffer(0) for g in out])
+
+
+def item_geom(item):
+    """Shapely outline of a board item from its own geometry (KiCad 7's Python has no ERROR_LOC for
+    TransformShapeToPolygon): segments, rectangles, circles and arcs with their line width, tracks; texts and
+    anything else by bounding box."""
+    from shapely.geometry import LineString, Point, box
+    mmv = lambda v: (pcbnew.ToMM(v.x), pcbnew.ToMM(v.y))  # noqa: E731
+    w = pcbnew.ToMM(item.GetWidth()) if hasattr(item, "GetWidth") else 0.0
+    if item.Type() == pcbnew.PCB_TRACE_T:
+        return LineString([mmv(item.GetStart()), mmv(item.GetEnd())]).buffer(w / 2)
+    if hasattr(item, "GetShape") and item.Type() != pcbnew.PCB_PAD_T:
+        st = item.GetShape()
+        if st == pcbnew.SHAPE_T_SEGMENT:
+            return LineString([mmv(item.GetStart()), mmv(item.GetEnd())]).buffer(max(w, 0.01) / 2)
+        if st == pcbnew.SHAPE_T_RECT:
+            (ax, ay), (bx, by) = mmv(item.GetStart()), mmv(item.GetEnd())
+            r = box(min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+            return r.buffer(w / 2) if item.IsFilled() else r.exterior.buffer(max(w, 0.01) / 2)
+        if st == pcbnew.SHAPE_T_CIRCLE:
+            c = Point(mmv(item.GetCenter())).buffer(pcbnew.ToMM(item.GetRadius()), 128)
+            return c.buffer(w / 2) if item.IsFilled() else c.exterior.buffer(max(w, 0.01) / 2)
+        if st == pcbnew.SHAPE_T_ARC:
+            (cx, cy), r = mmv(item.GetCenter()), pcbnew.ToMM(item.GetRadius())
+            pts = [mmv(item.GetStart()), mmv(item.GetArcMid()), mmv(item.GetEnd())]
+            a = [math.atan2(y - cy, x - cx) for x, y in pts]
+            span = (a[2] - a[0]) % (2 * math.pi)
+            if (a[1] - a[0]) % (2 * math.pi) > span:   # the arc runs the other way round
+                span -= 2 * math.pi
+            arc = [(cx + r * math.cos(a[0] + span * k / 32), cy + r * math.sin(a[0] + span * k / 32)) for k in range(33)]
+            return LineString(arc).buffer(max(w, 0.01) / 2)
+    bb = item.GetBoundingBox()
+    bbox = box(pcbnew.ToMM(bb.GetX()), pcbnew.ToMM(bb.GetY()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom()))
+    if hasattr(item, "GetTextBox"):   # text: its own box turned by the text angle (the bounding box of a slanted
+        try:                          # label is far bigger); kept only if its bounds match KiCad's bounding box
+            from shapely.geometry import Polygon
+            tb = item.GetTextBox()
+            c = mmv(item.GetTextPos())
+            a = math.radians(item.GetTextAngle().AsDegrees())
+            pts = []
+            for x, y in ((tb.GetX(), tb.GetY()), (tb.GetRight(), tb.GetY()), (tb.GetRight(), tb.GetBottom()),
+                         (tb.GetX(), tb.GetBottom())):
+                dx, dy = pcbnew.ToMM(x) - c[0], pcbnew.ToMM(y) - c[1]
+                pts.append((c[0] + dx * math.cos(a) + dy * math.sin(a), c[1] - dx * math.sin(a) + dy * math.cos(a)))
+            poly = Polygon(pts)
+            if all(abs(u - v) < 0.3 for u, v in zip(poly.bounds, bbox.bounds)):
+                return poly.buffer(0.2, join_style=2)
+        except (AttributeError, TypeError):
+            pass
+    return bbox
+
+
+def occupied(bd, side):
+    """Everything an art piece must stay clear of on one side: pads and holes, vias, tracks on that side, its
+    silkscreen and solder mask drawings (exposed copper), footprint silkscreen and visible texts, and Edge.Cuts."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    cu = F if side == "F" else B
+    silk = FS if side == "F" else BS
+    mask = pcbnew.F_Mask if side == "F" else pcbnew.B_Mask
+    geoms = []
+
+    def add(item, layer=None):
+        g = item_geom(item)
+        if not g.is_empty:
+            geoms.append(g)
+
+    for fp in bd.b.GetFootprints():
+        for p in fp.Pads():
+            if p.GetDrillSizeX() > 0:
+                c = p.GetPosition()
+                geoms.append(Point(pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)).buffer(pcbnew.ToMM(p.GetDrillSizeX()) / 2))
+            if p.IsOnLayer(cu) or p.IsOnLayer(mask):
+                geoms.append(_poly_set(p.GetEffectivePolygon()).buffer(0.1))   # + mask expansion
+        for g in fp.GraphicalItems():
+            if g.GetLayer() in (silk, mask):
+                add(g, g.GetLayer())
+        for t in (fp.Reference(), fp.Value()):
+            if t.IsVisible() and t.GetLayer() == silk:
+                add(t, silk)
+    for d in bd.b.GetDrawings():
+        if d.GetLayer() in (silk, mask, pcbnew.Edge_Cuts):
+            add(d, d.GetLayer())
+    for t in bd.b.GetTracks():
+        if t.Type() == pcbnew.PCB_VIA_T:
+            c = t.GetPosition()
+            geoms.append(Point(pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)).buffer(pcbnew.ToMM(t.GetWidth()) / 2))
+        elif t.GetLayer() == cu:
+            add(t, cu)
+    return unary_union(geoms)
+
+
+def place_art(bd, board, area):
+    """Draw each ART_TARGETS piece of `board` at the clear spot nearest its target, inside `area` (shapely, the
+    usable board area; or {side: area}). Returns [(piece, side, centre, distance from target)]. Raises if a piece
+    finds no spot."""
+    from shapely.affinity import translate
+    from shapely.geometry import Polygon
+    from shapely.prepared import prep
+    occ = {s: prep(occupied(bd, s)) for s in ("F", "B")}
+    inside = {s: prep(area[s] if isinstance(area, dict) else area) for s in ("F", "B")}
+    placed = []
+    for piece, side, options in ART_TARGETS[board]:
+        rows, px = art_bitmap(piece)
+        w, h = len(rows[0]) * px, len(rows) * px
+        n = int(ART_SEARCH / ART_STEP)
+        steps = sorted(((i * ART_STEP, j * ART_STEP) for i in range(-n, n + 1) for j in range(-n, n + 1)
+                        if math.hypot(i, j) * ART_STEP <= ART_SEARCH), key=lambda d: (math.hypot(*d), d))
+        best = None
+        for (tx, ty), ang in options:
+            for dx, dy in steps:
+                cx, cy = tx + dx, ty + dy
+                r = Polygon([loc(ang, u, v) for u, v in ((-w / 2, h / 2), (w / 2, h / 2), (w / 2, -h / 2), (-w / 2, -h / 2))])
+                r = translate(r, cx - K.CX, cy - K.CY)
+                if inside[side].contains(r) and not occ[side].intersects(r.buffer(ART_MARGIN, join_style=2)):
+                    best = (cx, cy, ang, math.hypot(dx, dy))
+                    break
+            if best:
+                break
+        if best is None:
+            raise RuntimeError(f"{board}: no clear spot for the {piece} within {ART_SEARCH:g} mm of its targets")
+        cx, cy, ang, d = best
+        bitmap_silk(bd, rows, cx - w / 2, cy - h / 2, px, FS if side == "F" else BS, mirror=(side == "B"), angle=ang)
+        occ[side] = prep(occupied(bd, side))   # the next piece stays clear of this one too
+        placed.append((piece, side, (cx, cy), d, ang))
+    return placed
+
+
 def build_deck(spacing):
     bd = K.Board()
     bd.rules(CLEARANCE, TRACK, VIA_D, VIA_DRILL, edge=EDGE_CLEAR)
@@ -704,6 +926,12 @@ def build_deck(spacing):
     bd.text(BS, "THIS SIDE TO THE CORE\n(AS DECK OR END PLATE)", band(0, 19.5, a + 16.5), 1.0, angle=0, mirror=True)
     url_text(bd, BS, band(240, 19.5, a + 16.8), angle=-240, mirror=True)
     bd.text(BS, "KNOCKOUT", pol(6.8, 0), 0.8, mirror=True)
+    # ---- logo and repo QR code: both on the bottom (read from below), the small logo on the top
+    # the bottom inside the triangle is inside the core (hidden once built): the bottom pieces go outside it
+    from shapely.geometry import Point, Polygon
+    disc = Point(C).buffer(R - RIM_MASK_WIDTH, 256)
+    core = Polygon([pol(2 * (INRADIUS + SEAM_STRIP / 2), v) for v in VERTICES])
+    bd.art = place_art(bd, "deck", {"B": disc.difference(core), "F": disc.difference(Point(C).buffer(DECK_CENTRE_CLEAR / 2, 128))})
     return bd
 
 
@@ -777,6 +1005,8 @@ def build_face():
     warn_icon(bd, FS, POWER_WARNING, (K.CX - 31, K.CY), 1.1, 0, "above", 5.0)
     url_text(bd, FS, (K.CX + 28, K.CY + 20), size=1.2, one_line=True)
     url_text(bd, BS, (K.CX - 28, K.CY + 20), mirror=True, size=1.2, one_line=True)
+    from shapely.geometry import box
+    bd.art = place_art(bd, "face", box(x0 + e, y0 + e, x1 - e, y1 - e))
     return bd
 
 
@@ -882,6 +1112,8 @@ def build_endplate():
     for lay, mir in ((FS, False), (BS, True)):
         url_text(bd, lay, loc(120, 19.5, INRADIUS + 14.0), angle=-120, mirror=mir)
     scale_bars(bd, K.CX - 50, K.CY - 50, K.CX + Re + 8, K.CY + Re + 6)
+    from shapely.geometry import Point
+    bd.art = place_art(bd, "endplate", Point(C).buffer(Re, 256).difference(Point(C).buffer(nk, 128)))  # not under the lock nut
     return bd
 
 
@@ -1115,6 +1347,9 @@ if __name__ == "__main__":
                       f"{d_pad:.1f} mm")
             clear, what = centre_check(bd)
             print(f"  centre clear {clear:.1f} mm across (limit: {what}; DECK_CENTRE_CLEAR {DECK_CENTRE_CLEAR:g})")
+        for piece, side, (cx, cy), d, ang in getattr(bd, "art", []):
+            print(f"  art {piece:8s} {'top' if side == 'F' else 'bottom':6s} centre r {math.hypot(cx - K.CX, cy - K.CY):5.1f} mm "
+                  f"at {math.degrees(math.atan2(cx - K.CX, K.CY - cy)) % 360:5.1f} deg, turned {ang:g} ({d:.1f} mm from its target)")
         txt = finish(bd, name)
         print(name, summary(txt))
         cu, nb = export_copper(os.path.join(OUT, name + ".kicad_pcb"), name)
