@@ -9,8 +9,9 @@ when the image was built, where known.
 ### Mast PCB logo and QR code (2026-12-04)
 
 - Added: the carrier board's logo and repo QR code on the mast PCBs: face outside (logo + QR code), end plate outside
-  (logo + QR code), deck bottom (15 mm logo, outside the core) and deck top (9 mm logo). No QR code on the deck: no
-  20 mm square is clear on either side. `make_pcbs.py` places each piece at the clear spot nearest its target
+  (logo + QR code), deck bottom (15 mm logo outside the core, and the QR code at 0.40 mm modules, 16.4 mm, right of
+  S0's antenna holes) and deck top (9 mm logo). For the deck QR code, S0's two bottom labels became one, "ANTENNA
+  SIDE", above the P2 hole. `make_pcbs.py` places each piece at the clear spot nearest its target
   (`ART_TARGETS`; `ART_*` in `parameters.csv`) and can turn it to match its sector's labels. DRC unchanged (0 errors,
   no new warnings). Gusset unchanged (too small); copper JSON and DRC reports unchanged apart from ordering.
 

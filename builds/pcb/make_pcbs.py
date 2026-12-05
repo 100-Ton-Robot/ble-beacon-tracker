@@ -509,9 +509,10 @@ ART = os.path.join(HERE, "..", "..", "boards", "carrier", "art")
 CARRIER_ART = params.load(boards=["carrier"])   # QR quiet zone; the logo heights are fixed by the bitmaps
 ART_TARGETS = {   # board: [(piece, side, [(target centre, angle), ...])]: the first option with a clear spot wins.
     # angle: the art's up points this way (clockwise from the board's up), as the sector labels; pieces: logo (15 mm),
-    # logo_top (9 mm), qr.
-    "deck": [("logo", "B", [(pol(55, 106), 120.0), (pol(55, 225), 240.0), (pol(55, 100), 0.0)]),   # outside the core
-             ("logo_top", "F", [(pol(55, 320), 0.0)])],   # no 20 mm square is free on either side for the QR code
+    # logo_top (9 mm), qr, qr_deck (smaller modules: the deck has no room for the full size).
+    "deck": [("qr_deck", "B", [(pol(56, 17), 0.0)]),   # right of S0's antenna holes, outside the core
+             ("logo", "B", [(pol(55, 106), 120.0), (pol(55, 225), 240.0), (pol(55, 100), 0.0)]),
+             ("logo_top", "F", [(pol(55, 320), 0.0)])],
     "face": [("logo", "F", [((K.CX - 31, K.CY + 30), 0.0)]), ("qr", "F", [((K.CX + 28, K.CY - 18), 0.0)])],
     "endplate": [("logo", "B", [(pol(42, 300), 300.0), (pol(42, 300), 0.0)]),     # inside the triangle, toward
                  ("qr", "B", [(pol(42, 180), 180.0), (pol(42, 180), 0.0)])],      # a corner: past the r 55 vias
@@ -533,12 +534,12 @@ def read_bitmap(path):
 def art_bitmap(piece):
     """(rows, pixel mm) of an art piece; the QR code with its quiet zone, light modules set (silkscreen prints the
     light modules, so dark modules are bare solder mask, as on the carrier)."""
-    if piece == "qr":
+    if piece in ("qr", "qr_deck"):
         _, qr = read_bitmap(os.path.join(ART, "repo_qr.txt"))
         q = CARRIER_ART["CARRIER_QR_QUIET"]
         n = len(qr) + 2 * q
         return [[not (q <= j < n - q and q <= i < n - q and qr[j - q][i - q]) for i in range(n)]
-                for j in range(n)], ART_QR_MODULE
+                for j in range(n)], ART_QR_MODULE if piece == "qr" else ART_QR_MODULE_DECK
     px, rows = read_bitmap(os.path.join(ART, piece + ".txt"))
     return rows, px
 
@@ -920,10 +921,9 @@ def build_deck(spacing):
     seam_guides(bd, BS, True, R - 1.0, label_at=(19.5, 5.2), size=1.2)
     for i, s in enumerate(SECTORS):
         bd.text(BS, "ONE ANTENNA: D, P OR P2", loc(s, 19.5, a + 8.2), 1.0, angle=-s, mirror=True)
-    bd.text(BS, "BOTTOM - ANTENNA SIDE", band(0, 19.5, a + 12.0), 1.2, angle=0, mirror=True)
+    bd.text(BS, "ANTENNA SIDE", band(0, -21.0, a + 18.0), 1.2, angle=0, mirror=True)   # above P2 (any duck spacing)
     bd.text(BS, "SOLDER FACES\nBEFORE ANY PARTS", band(120, 19.5, a + 12.8), 1.2, angle=-120, mirror=True)
     bd.text(BS, f"DUCK SPACING {spacing:g} MM", band(240, 19.5, a + 12.0), 1.2, angle=-240, mirror=True)
-    bd.text(BS, "THIS SIDE TO THE CORE\n(AS DECK OR END PLATE)", band(0, 19.5, a + 16.5), 1.0, angle=0, mirror=True)
     url_text(bd, BS, band(240, 19.5, a + 16.8), angle=-240, mirror=True)
     bd.text(BS, "KNOCKOUT", pol(6.8, 0), 0.8, mirror=True)
     # ---- logo and repo QR code: both on the bottom (read from below), the small logo on the top

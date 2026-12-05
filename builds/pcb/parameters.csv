@@ -42,6 +42,7 @@ GUSSET_SLOT_DEPTH,6.0,mm,design,gusset,"face slot centre below each face end edg
 GUSSET_TAB_PROUD,1.0,mm,design,gusset,"gusset tabs stand this far past the face's outer surface, for an outside solder fillet (owner 2026-11-23)"
 GUSSET_SLOT_PLAY,0.3,mm,design,gusset,"face slot longer than the gusset tab by this much at each end (router radius, fit)"
 ART_QR_MODULE,0.45,mm,design,pcb,"repo QR code module size on the deck (bottom), face (outside) and end plate (outside): the carrier's CARRIER_QR size, 18.45 mm square with the 4-module quiet zone. Logos are the carrier's bitmaps (15 mm, and 9 mm on the deck top)"
+ART_QR_MODULE_DECK,0.40,mm,design,pcb,"repo QR code module size on the deck bottom: 16.4 mm with its quiet zone, the most that fits beside S0's antenna holes (0.45 does not, 2026-12-04)"
 ART_MARGIN,1.0,mm,design,pcb,"logo / QR code clearance from every pad, hole, via, track, silkscreen item, solder mask opening and board edge on its side"
 ART_SEARCH,12.0,mm,design,pcb,"how far from each of its targets (ART_TARGETS in make_pcbs.py, tried in order) a logo or QR code may move to find a clear spot"
 ART_STEP,0.5,mm,design,pcb,search grid step for the logo / QR code spot
