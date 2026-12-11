@@ -1318,7 +1318,7 @@ def alt_plate_page(c):
 # so the plate carries only the three XIAOs and the bus board, on top, in the ring between the nut and the rim. Each XIAO sits beside its own sector axis (FL_XIAO_DA, clear of the antenna holes), between the M4 bolts, long axis
 # turned FL_XIAO_ROT off radial (nearly along the rim since P2 moved in, 2026-11-10). No pigtail hole (user, 2026-11-10): the coax runs flat from
 # IPEX4 to a 1/2" (12.5 mm) HS-100 adhesive tie mount past the IPEX4 end, then down its sector's nearest antenna
-# hole to the deck jack. 5V / GND / D7 run over the top to the bus board; the head's D10 (TX) runs over the top to the feed hole and
+# hole to the deck jack. 3V3 / GND / D7 run over the top to the bus board; the head's D10 (TX) runs over the top to the feed hole and
 # down it to its ESP32 RX pin in the core (S1 / S2 D10 go to the head's D0 / D1), beside TX, GND and VBUS coming up to the bus. The pipe carries the ESP antenna's
 # pigtail and is capped (stack views), so the PoE cable passes the plate rim instead.
 FL_UNDER_SIDE = -FL_IPEX_SIDE  # the XIAOs hang component side down under the plate (user, 2026-11-10), so seen
@@ -1535,7 +1535,7 @@ def fl_plate_page(c):
         "EU: a 20 mm x 1/2\" BSP male adaptor (R 1/2, 21 mm thread) fits the same 22 mm hole, held by a 1/2\" BSP backnut.",
         "Each XIAO (under the plate, component side down, beside its own sector): IPEX4 dot -> orange flat coax run ->",
         "1/2\" HS-100 tie mount (grey), which clamps it, then (dashed orange) down to whichever of its sector's D / P / P2",
-        f"jacks is in use, straight below its hole. 5V, GND, D7 to the bus beside them; star wiring (page {PAGE_WIRING}): head S0 D10 down",
+        f"jacks is in use, straight below its hole. 3V3, GND, D7 to the bus beside them; star wiring (page {PAGE_WIRING}): head S0 D10 down",
         "the deck's centre hole to ESP32 GPIO17 beside TX, GND, VBUS coming up; S1 / S2 D10 via their JST pin 3 to head D0 / D1.",
         "Seen from the top the IPEX4 is on the left (the board is flipped).",
         f"OPTIONS (builder's choice): this pipe plate or the no-pipe split plate (page {PAGE_ALT_PLATE}); bus board under the plate by the adapter,",
@@ -2108,10 +2108,10 @@ def swd_page(c):
     wires = []
     pads = lambda r: {"SWCLK": (315, r - 36), "SWDIO": (395, r - 36), "GND": (315, r + 30), "RST": (395, r + 30)}
     for rn, r in rows.items():
-        rect(250, r - 74, 290, 148, fill=(0.965, 0.973, 0.98), r=8)
-        rect(327, r - 82, 56, 24, fill=(0.78, 0.78, 0.78), r=5)
+        rect(250, r - 74, 290, 148, r=8)                 # outlines only: toner-friendly (2026-12-11)
+        rect(327, r - 82, 56, 24, fill=(1, 1, 1), r=5)
         text(355, r - 69, "USB-C", 4.5, True, anchor="c")
-        rect(280, r - 66, 150, 136, fill=(0.07, 0.07, 0.07), r=10, stroke_g=0.07)
+        rect(280, r - 66, 150, 136, r=10, stroke_g=0.07, lw=1.4)
         text(438, r - 22, rn + (" HEAD" if rn == "S0" else ""), 10, True)
         for k, t in enumerate(("XIAO nRF54L15", "back view,", "pads as on the", "bench radios")):
             text(438, r - 2 + k * 16, t, 5, col=(0.33, 0.33, 0.33))
@@ -2153,9 +2153,9 @@ def swd_page(c):
 
     # bus board, rows B and C drawn upright
     r2 = rows["S2"]
-    rect(45, feedy - 30, 125, r2 + 110 - feedy + 30, fill=(0.18, 0.49, 0.31), stroke_g=0.1, r=10)
+    rect(45, feedy - 30, 125, r2 + 110 - feedy + 30, stroke_g=0.1, r=10, lw=1.4)   # bus board: outline only
     for x, y1 in ((xg, r2 + 60), (xk, r2 - 40)):
-        stroke([(x, feedy), (x, y1)], (0.6, 0.64, 0.67), 9 * s * mm)
+        stroke([(x, feedy), (x, y1)], (0.6, 0.6, 0.6), 4 * s * mm)   # the row's solder bridge
     for d, col in wires:
         pts = path(d)
         stroke(pts, (1, 1, 1), 3.6)
@@ -2168,26 +2168,26 @@ def swd_page(c):
         text(1038, py + 4, f"{lo // 1000}k" if sig == "RST" else f"{hi}", 5, True, anchor="c")
 
     for x, lab, col in ((xk, "B: GND", BLACK), (xg, "C: SWCLK", GREEN)):
-        text(x, r2 + 86, lab, 4, True, (1, 1, 1), "c")
-        text(x, r2 + 98, SWD_WORD[col].upper(), 4, False, (1, 1, 1), "c")
+        text(x, r2 + 86, lab, 4, True, anchor="c")
+        text(x, r2 + 98, SWD_WORD[col].upper(), 4, False, anchor="c")
     text(108, r2 + 128, f"Bus board (page {PAGE_WIRING})", 8, True, anchor="c")
     text(108, r2 + 145, "rows B and C drawn upright", 5.5, col=(0.33, 0.33, 0.33), anchor="c")
-    text(110, feedy + 30, "ESP col", 4, True, (1, 1, 1), "c")
+    text(110, feedy + 30, "ESP col", 4, True, anchor="c")
     for rn, r in rows.items():
-        text(110, r + 12, rn, 5.5, True, (1, 1, 1), "c")
+        text(110, r + 12, rn, 5.5, True, anchor="c")
     bpads = [(xg, feedy, GREEN), (xk, feedy, BLACK)]
     for r in rows.values():
         bpads += [(xg, r + 60, GREEN), (xk, r - 40, BLACK)]
     for x, y, col in bpads:
-        c.setFillColorRGB(0.85, 0.7, 0.36)
+        c.setFillGray(1)
         c.setStrokeColorRGB(0.48, 0.35, 0.08)
         c.setLineWidth(0.5)
         c.circle(*P(x, y), 13 * s * mm, fill=1)
         text(x, y + 4.5, SWD_LET[col], 5, True, anchor="c")
 
     for r in rows.values():                      # JST pairs and colour words on the mating pigtail
-        rect(jm, r - 68, 16, 134, fill=(0.87, 0.87, 0.87), stroke_g=0.2)
-        rect(jm + 16, r - 68, 14, 134, fill=(0.95, 0.95, 0.95), stroke_g=0.2)
+        rect(jm, r - 68, 16, 134, fill=(1, 1, 1), stroke_g=0.2)
+        rect(jm + 16, r - 68, 14, 134, fill=(1, 1, 1), stroke_g=0.2)
         text(jm + 15, r - 74, "SWD", 4.5, True, (0.33, 0.33, 0.33), "c")
         for y, col, x in ((r - 88, RED, 236), (r + 88, YELLOW, 236), (r - 40, BLACK, 150), (r + 60, GREEN, 146)):
             w = c.stringWidth(SWD_WORD[col], "Helvetica-Bold", 4.5) / mm / s + 8
@@ -2200,18 +2200,18 @@ def swd_page(c):
         for sname, (px, py) in pads(r).items():
             col = sigc[sname]
             c.setFillColorRGB(*col)
-            c.setStrokeGray(1)
+            c.setStrokeGray(0.2)
             c.setLineWidth(0.4)
             c.circle(*P(px, py), 8 * s * mm, fill=1)
             text(px, py + 3.5, SWD_LET[col], 4, True, (1, 1, 1) if col == BLACK else (0, 0, 0), "c")
             ly = py + 18 if py < r else py - 26
-            text(px, ly, sname, 3.8, False, (1, 1, 1), "c")
-            text(px, ly + 9, SWD_WORD[col].upper(), 3.8, True, (1, 1, 1), "c")
+            text(px, ly, sname, 3.8, False, anchor="c")
+            text(px, ly + 9, SWD_WORD[col].upper(), 3.8, True, anchor="c")
 
     # ESP32, right header (the side away from the radios on the plate)
-    rect(1240, 52, 70, 26, fill=(0.78, 0.78, 0.78), r=6)
+    rect(1080, 70, 390, 590, r=8)
+    rect(1240, 52, 70, 26, fill=(1, 1, 1), r=6)          # after the box: covers its edge
     text(1275, 69, "USB-C", 5, True, anchor="c")
-    rect(1080, 70, 390, 590, fill=(0.965, 0.973, 0.98), r=8)
     text(1275, 92, "Waveshare ESP32-S3-ETH", 8, True, anchor="c")
     text(1275, 108, "right header, silkscreen names (RJ45 + USB-C end up)", 5, col=(0.33, 0.33, 0.33), anchor="c")
     used = {f"IO{g_}": (f"{rn} {'nRESET' if sig == 'RST' else 'SWDIO'}", sigc[sig]) for rn, sig, g_ in direct}
@@ -2235,7 +2235,7 @@ def swd_page(c):
     text(1095, 648, "grey: USB, strapping or PSRAM pins", 5, col=(0.33, 0.33, 0.33))
 
     ky = 745                                     # wire key: colour, word and line pattern
-    rect(560, ky - 24, 520, 48, fill=(0.965, 0.973, 0.98), r=8)
+    rect(560, ky - 24, 520, 48, r=8)
     for k, (sig, col) in enumerate((("SWCLK", GREEN), ("SWDIO", YELLOW), ("nRESET", RED), ("GND", BLACK))):
         x = 574 + k * 126
         stroke([(x, ky), (x + 34, ky)], col, 1.6, SWD_DASH[col])
@@ -2248,7 +2248,8 @@ def swd_page(c):
             c.setFillColorRGB(*box[0])
             c.setStrokeColorRGB(*box[1])
             c.setLineWidth(0.8)
-            c.rect((x - 2.5) * mm, (y - len(lines) * 3.7 - 3) * mm, w * mm, (len(lines) * 3.7 + 9.5) * mm, fill=1)
+            c.setLineWidth(1.2)                  # outline only, in the box colour: toner-friendly
+            c.rect((x - 2.5) * mm, (y - len(lines) * 3.7 - 3) * mm, w * mm, (len(lines) * 3.7 + 9.5) * mm, fill=0)
             c.setFillGray(0)
         c.setFont("Helvetica-Bold", 9.5)
         c.drawString(x * mm, (y + 2) * mm, title)
@@ -2328,7 +2329,7 @@ def swd_page(c):
         c.line(x * mm, (y + 1) * mm, (x + 42) * mm, (y + 1) * mm)
         c.setStrokeGray(0.2)
         c.setLineWidth(0.6)
-        c.setFillColorRGB(0.92, 0.86, 0.72)
+        c.setFillGray(1)
         c.roundRect((x + 4) * mm, (y - 0.5) * mm, 34 * mm, 3 * mm, 1.2 * mm, fill=1)
         bx = [x + 8 + i * 5 for i in range(len(bands) - 1)] + [x + 34.5]
         for i, (xb, b) in enumerate(zip(bx, bands)):
