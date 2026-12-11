@@ -30,7 +30,7 @@ Star wiring on the plate: S0 is the head (as U2 on the PCB deck). Its D10 goes t
 - **3V3, not 5V:** each radio's red wire goes to its XIAO 3V3 pin (12), not 5V (14). The bus 3V3 row is fed from the ESP32's 3V3 (header pin 36, never 37 = 3V3_EN) through a removable jumper. The ESP32's 3V3 regulator is a JW5060 buck (3 A).
 - **USB:** no XIAO USB while the jumper is in (two supplies on one rail): pull it first. ESP32 USB is always fine.
 - **SWD harness (optional, its own page):** a second JST per radio on its back SWD pads, in the same colour order. SWCLK (green) and GND (black) join on the bus board (row C, row B). Each radio's SWDIO (yellow, through 330 R) and nRESET (red, through 1 k, as the PCB's R35 / R38 / R41) go to its own ESP32 pin on the right header: SWCLK IO48; S0 IO42 / IO47, S1 IO40 / IO41, S2 IO38 / IO39 (SWDIO / nRESET).
-- **Swapped plugs:** both JSTs have GND on pin 2 and carry 3V3, and the resistors limit the rest, so a swapped SWD / data plug is harmless (see the SWD page).
+- **Look-alike plugs:** the SWD and data JSTs have the same colours and GND on pin 2, so each plug fits the other's socket. Label each tail SWD or DATA and read the label before plugging in.
 - **Without SWD:** flash each radio over its USB-C before it goes in (no in-place updates then); bus row C stays empty, and GND already comes from pin 38 on the wiring page.
 - **Pins to check:** IO47 / IO48 are 3.3 V on the ESP32-S3R8; an R8V board runs them at 1.8 V.
 - **Firmware:** `swd_flasher` takes one target today; it needs a per-radio target list on the shared SWCLK to flash all three.

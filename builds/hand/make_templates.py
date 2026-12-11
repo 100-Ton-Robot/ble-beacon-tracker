@@ -583,7 +583,7 @@ def jst_head(c, x0, top):
         "XIAO tail: red -> 3V3 (12), black -> GND (13), yellow -> D10 (11), green -> D7 (8).",
         "Far tail: red -> bus 3V3 row, black -> bus GND row, green -> bus TX row; yellow: head -> ESP RX",
         "GPIO17 (34), S1 -> head D0, S2 -> head D1. Female half on the far tail keeps 3V3 covered.",
-        f"SWD JST (option, page {PAGE_SWD}): same colours, GND on pin 2 in both: a swapped plug is harmless.",
+        f"SWD JST (option, page {PAGE_SWD}): same colours, GND on pin 2: plugs fit either socket, so label each tail.",
     )):
         c.drawString(tx * mm, (top - 7 - n * 4) * mm, s)
 
@@ -2235,9 +2235,9 @@ def swd_page(c):
     text(1095, 648, "grey: USB, strapping or PSRAM pins", 5, col=(0.33, 0.33, 0.33))
 
     ky = 745                                     # wire key: colour, word and line pattern
-    rect(560, ky - 24, 520, 48, r=8)
+    rect(250, ky - 24, 520, 48, r=8)            # left, clear of "Building it" (2026-12-11)
     for k, (sig, col) in enumerate((("SWCLK", GREEN), ("SWDIO", YELLOW), ("nRESET", RED), ("GND", BLACK))):
-        x = 574 + k * 126
+        x = 264 + k * 126
         stroke([(x, ky), (x + 34, ky)], col, 1.6, SWD_DASH[col])
         text(x + 40, ky - 2, SWD_WORD[col].upper(), 5.5, True)
         text(x + 40, ky + 12, sig, 5.5)
@@ -2247,7 +2247,6 @@ def swd_page(c):
         if box:
             c.setFillColorRGB(*box[0])
             c.setStrokeColorRGB(*box[1])
-            c.setLineWidth(0.8)
             c.setLineWidth(1.2)                  # outline only, in the box colour: toner-friendly
             c.rect((x - 2.5) * mm, (y - len(lines) * 3.7 - 3) * mm, w * mm, (len(lines) * 3.7 + 9.5) * mm, fill=0)
             c.setFillGray(0)
@@ -2270,7 +2269,7 @@ def swd_page(c):
         for x, v in zip((15, 29, 43, 58, 87, 113), row):
             c.drawString(x * mm, (150.5 - n * 3.7) * mm, v)
 
-    block(132, 156, "Building it", [
+    block(132, 151, "Building it", [
         "1. Solder a 4-wire SWD pigtail to each XIAO's back",
         "   pads (G top left, Y top right, K bottom left, R bottom",
         "   right, USB-C up), before the XIAO is tied down.",
@@ -2279,21 +2278,15 @@ def swd_page(c):
         "4. Each YELLOW and RED to its own ESP32 pin, with",
         f"   {lo // 1000} k inline in RED, {hi} R in YELLOW (heat-shrink).",
         "5. Flag every SWD tail S0 / S1 / S2 and SWD.",
-    ], w=72, box=((0.92, 0.965, 0.93), (0.18, 0.49, 0.31)))
+    ], w=69, box=((0.92, 0.965, 0.93), (0.18, 0.49, 0.31)))   # right edge = the box below
 
-    block(15, 112, "Check before powering", [
+    block(15, 108, "Check before powering", [   # 6 mm under "Building it"
         "1. Meter: row C (SWCLK) and row B (GND) each joined; no continuity row C to B, C to A (TX) or C to D (3V3).",
         "2. Count the right header from IO48 down; IO45 / IO46 (straps) sit between IO47 and IO42: never land a wire there.",
         "3. Board check: ESP32-S3R8 (3.3 V PSRAM). On an R8V board IO47 / IO48 run at 1.8 V: use other pins.",
         "4. SWDIO is never shared (all three would answer at once); shared SWCLK is fine.",
         "5. The XIAO's back faces the plate: lay the SWD pigtail flat, Kapton over the pads, out past the board edge.",
     ], w=186, box=((1.0, 0.953, 0.804), (0.72, 0.53, 0.04)))
-
-    block(15, 82, "A swapped SWD / data plug is harmless (both JSTs: GND on pin 2, 3V3 not 5V)", [
-        "SWD tail in a data socket: RST gets 3V3 (radio just runs), SWDIO meets DATA (an ESP RX or a head branch input),",
-        "SWCLK meets CMD (the ESP TX). Data tail in an SWD socket: the XIAO's 3V3 is fed through the 1 k (under 3.3 mA,",
-        "it doesn't run), D10 meets SWDIO through the 330 R, D7 meets SWCLK. Nothing breaks; it just doesn't work.",
-    ], w=186, box=((0.92, 0.965, 0.93), (0.18, 0.49, 0.31)))
 
     c.setFont("Helvetica", 7)
     for n, t in enumerate((
@@ -2308,20 +2301,20 @@ def swd_page(c):
         f"bus row C then stays empty, and GND already comes from pin 38 on page {PAGE_WIRING}.",
         f"No XIAO USB while the 3V3 jumper (page {PAGE_WIRING}) is in. Pull the jumper to use a XIAO's USB; ESP32 USB is always fine.",
     )):
-        c.drawString(15 * mm, (63 - n * 3.3) * mm, t)
+        c.drawString(15 * mm, (78 - n * 3.3) * mm, t)
 
     # resistor colour bands, words under each band (B&W printing); the tolerance band is set apart at the right
     bandc = {"black": (0.07, 0.07, 0.07), "brown": (0.48, 0.25, 0.07), "red": (0.82, 0.19, 0.18),
              "orange": (0.94, 0.55, 0.0), "gold": (0.79, 0.64, 0.15)}
     c.setFont("Helvetica-Bold", 9.5)
-    c.drawString(15 * mm, 32 * mm, "Resistor colour bands")
+    c.drawString(15 * mm, 42 * mm, "Resistor colour bands")
     c.setFont("Helvetica", 7.5)
-    c.drawString(53 * mm, 32 * mm, "(word under each band; read from the end away from the gap)")
+    c.drawString(53 * mm, 42 * mm, "(word under each band; read from the end away from the gap)")
     for k, (t, bands) in enumerate(((f"{hi} R, 4-band 5%", ("orange", "orange", "brown", "gold")),
                                     (f"{hi} R, 5-band 1%", ("orange", "orange", "black", "black", "brown")),
                                     (f"{lo // 1000} k, 4-band 5%", ("brown", "black", "red", "gold")),
                                     (f"{lo // 1000} k, 5-band 1%", ("brown", "black", "black", "brown", "brown")))):
-        x, y = 15 + k * 47, 23
+        x, y = 15 + k * 47, 33
         c.setFont("Helvetica-Bold", 7.5)
         c.drawString(x * mm, (y + 3.5) * mm, t)
         c.setStrokeGray(0.45)

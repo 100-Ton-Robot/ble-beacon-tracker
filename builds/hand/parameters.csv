@@ -46,7 +46,7 @@ BUS_ROWS,50.6 48.1 45.6 43.1,mm,drawing,wiring,"bus pad rows A-D, top to bottom:
 ESP_3V3,36,pin,design,wiring,"ESP32 header pin feeding the bus 3V3 row through a removable jumper (2026-12-11, as the bench; was VBUS pin 40 to a 5V row)"
 SWD_SWCLK_GPIO,48,pin,design,wiring,"ESP32 GPIO to the bus SWCLK row (every radio's SWCLK), right header (2026-12-11)"
 SWD_GPIOS,47 42 41 40 39 38,pin,design,wiring,"ESP32 GPIOs, right header: S0 nRESET SWDIO, S1 nRESET SWDIO, S2 nRESET SWDIO (2026-12-11)"
-SWD_RES,1000 330,ohm,design,wiring,"series resistors at the ESP32 end: each nRESET (as the PCB R35 / R38 / R41), each SWDIO (limits a swapped plug)"
+SWD_RES,1000 330,ohm,design,wiring,"series resistors at the ESP32 end: each nRESET (as the PCB R35 / R38 / R41), each SWDIO (series)"
 WIRING_SCALE,2.0,ratio,drawing,wiring,wiring page is enlarged for reading; not a drilling template
 WIRING_VIEW,-15.0 -27.0 68.0 62.0,mm,drawing,wiring,plate area shown: x0 y0 x1 y1
 WIRING_XIAO_DX,6.0,mm,drawing,wiring,XIAOs drawn this much right of XIAO_X so the tails have room (user 2026-11-09)
