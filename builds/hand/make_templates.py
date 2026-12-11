@@ -8,6 +8,7 @@ Print at 100% / "Actual size" and check the 100 mm scale bar with a ruler.
 """
 import math
 import os
+import re
 import sys
 
 from reportlab.lib.pagesizes import letter
@@ -42,7 +43,7 @@ POST_SHIFT = BOARD_W / 2 - (POST_EDGE + BOARD_HOLE / 2 + POST_X / 2)  # ~3.5 mm:
 # corners, MHF4 ends threaded up from below, and the hole (grommet or a dab of RTV) is their strain relief.
 # Each XIAO has a 4-wire tail to an inline JST pair (90 mm tails each side); the mated pair lies in the strip,
 # clear of the hole. Its far side runs back: star wiring (relay protocol 4, 2026-11-24; wiring page): head S0's D10
-# to an ESP32 RX pin, S1 / S2 D10 to the head's D0 / D1, the rest to the bus board at the top of the strip (rows: ESP TX to every D7, GND, spare, 5V). Zip ties through hole pairs; the bus board on one M3.
+# to an ESP32 RX pin, S1 / S2 D10 to the head's D0 / D1, the rest to the bus board at the top of the strip (rows: ESP TX to every D7, GND, SWCLK, 3V3; 3V3 and SWD 2026-12-11). Zip ties through hole pairs; the bus board on one M3.
 # Three M4 bolts on spacers tie the plate to the deck through the deck's mount holes. The plate is turned
 # so its 12 o'clock is PLATE_TURN deg counter-clockwise of the deck's S0 arrow (top view); the bolts then land
 # at 3, 7 and 11 o'clock on the plate, clear of the parts.
@@ -128,10 +129,11 @@ ESP_PAD_X = ESP32[0] + ESP32[2] - 1.3   # header pads just inside the ESP32's ri
 ESP_PIN40_Y = ESP32[1] + ESP32[3] - 2.5
 BUS_COLS = tuple(POWER[0] + POWER[2] / 2 + k * 2.54 for k in (-1.5, -0.5, 0.5, 1.5))  # cols 1-4: ESP, S0, S1, S2
 RED, BLACK, YELLOW, GREEN = (0.85, 0.0, 0.0), (0.0, 0.0, 0.0), (0.85, 0.65, 0.0), (0.0, 0.6, 0.2)  # JST wire colours
-JST_PINS = ((RED, "red", "5V (14)"), (BLACK, "black", "GND (13)"), (YELLOW, "yellow", "DATA D10 (11)"),
+JST_PINS = ((RED, "red", "3V3 (12)"), (BLACK, "black", "GND (13)"), (YELLOW, "yellow", "DATA D10 (11)"),
             (GREEN, "green", "CMD D7 (8)"))   # JST pins 1-4, crimp side, key peg up: protocol 4 Up port order
 HEAD = 0              # star wiring (protocol 4, 2026-11-24, as PCB rev 3): S0 is the head on gateway pin 0,
-BRANCHES = (1, 2)     # S1 -> head D0 (Branch 1), S2 -> head D1 (Branch 2), each by a wire soldered pad to pad
+BRANCHES = (1, 2)     # S1 -> head D0 (Branch 1), S2 -> head D1 (Branch 2): D10 through its own JST pin 3 (2026-12-11),
+                      # then a short yellow wire from that far half's pin 3 to the head pad (labelled, not routed)
 SECTOR_PINS = tuple(zip(SECTOR_RX_PINS, SECTOR_RX_GPIOS))   # (header pin, GPIO) of each sector's ESP32 RX
 WIRING_XIAO_X = XIAO_X + WIRING_XIAO_DX
 USBC_W, USBC_IN, USBC_OUT = 9.0, 6.0, 1.0   # wiring page only: USB-C outline, approximate (width, on board, overhang)
@@ -147,8 +149,8 @@ def esp_pin_y(n):
 # Wiring page lanes, plate mm. Wires run straight in fixed lanes, so each bundle stays together:
 # - XIAO tail: yellow over the top edge of the XIAO, the rest under its bottom edge, then up the gap to the JST.
 # - Far tail: yellow left to its ESP32 RX pin; red up its bus column, black / green up lanes just left / right of
-#   it. S1 and S2 red / black / green go up the strip's right side, past the far halves above, then left under
-#   the bus. The ESP TX feed (green) goes up left of the bus and into the TX row from the side.
+#   it. S1 and S2 red / black go over the top of their far half, green down and under it (2026-12-11), then all
+#   three up the strip's right side, past the far halves above, then left under the bus. The ESP TX feed (green) goes up left of the bus and into the TX row from the side.
 
 
 def jst_halves(i):
@@ -165,9 +167,10 @@ def wiring_routes():
     XIAO tail: pad -> that pin on the XIAO half; far tail: same pin on the far half -> ESP32 pin or bus pad."""
     xr = WIRING_XIAO_X + XIAO_L / 2
     pad = [xr - 2.88 - k * 2.54 for k in range(7)]   # pad x from the USB end; top: D0..D6, bottom: 5V, GND, 3V3, D10..D7
-    d10x, d7x, gndx, v5x = pad[3], pad[6], pad[1], pad[0]   # DATA on D10 (protocol 4, 2026-11-24): all four on one edge
+    d10x, d7x, gndx, v3x = pad[3], pad[6], pad[1], pad[2]   # DATA on D10 (protocol 4, 2026-11-24): all four on one edge;
+    # RED on 3V3 (12) from 2026-12-11 (was 5V, 14): it steps over BLACK's drop once, forced by the JST order
     xr_, xb_, xy_, xg_ = (xr + d for d in XT_LANES)
-    txr, gnd, v5 = BUS_ROWS[0], BUS_ROWS[1], BUS_ROWS[3]
+    txr, gnd, v3 = BUS_ROWS[0], BUS_ROWS[1], BUS_ROWS[3]
     etx, getx = ESP_TX
 
     def bx(k):                                       # black lane, just left of bus column k
@@ -177,8 +180,8 @@ def wiring_routes():
         return BUS_COLS[k] + BUS_LANE
 
     out = [
-        (RED, None, ((ESP_PAD_X, esp_pin_y(40)), (BUS_COLS[0], esp_pin_y(40)), (BUS_COLS[0], v5)),
-         None, "VBUS (40) -- bus 5V row"),
+        (RED, None, ((ESP_PAD_X, esp_pin_y(ESP_3V3)), (BUS_COLS[0], esp_pin_y(ESP_3V3)), (BUS_COLS[0], v3)),
+         None, f"3V3 ({ESP_3V3}) -- jumper -- bus 3V3 row"),
         (BLACK, None, ((ESP_PAD_X, esp_pin_y(38)), (bx(0), esp_pin_y(38)), (bx(0), gnd), (BUS_COLS[0], gnd)),
          None, "GND (38) -- bus GND row"),
         (GREEN, None, ((ESP_PAD_X, esp_pin_y(etx)), (FEED_TX_LANE, esp_pin_y(etx)), (FEED_TX_LANE, txr),
@@ -202,17 +205,17 @@ def wiring_routes():
         yl = YELLOW_LANES[i]
         yellow = ((fx, fp(3)), (yl, fp(3)), (yl, esp_pin_y(rx)), (ESP_PAD_X, esp_pin_y(rx)))   # head only
         if i == 0:                                   # straight up the left side of the strip
-            red = ((fx, fp(1)), (c, fp(1)), (c, v5))
+            red = ((fx, fp(1)), (c, fp(1)), (c, v3))
             black = ((fx, fp(2)), (bx(1), fp(2)), (bx(1), gnd), (c, gnd))
             green = ((fx, fp(4)), (gx(1), fp(4)), (gx(1), txr), (c, txr))
         else:                                        # up the right side, then left under the bus
             top_f = fy + JST_W
             lb, lr, lg = RIGHT_LANES[3 * i - 3:3 * i]
             tb, tr, tg = TOP_TURNS[3 * i - 3:3 * i]
-            green = ((fx, fp(4)), (GREEN_RISE_X, fp(4)), (GREEN_RISE_X, top_f + RISE[0]), (lg, top_f + RISE[0]),
-                     (lg, tg), (gx(i + 1), tg), (gx(i + 1), txr), (c, txr))
+            green = ((fx, fp(4)), (GREEN_RISE_X, fp(4)), (GREEN_RISE_X, fy - RISE[0]), (lg, fy - RISE[0]),
+                     (lg, tg), (gx(i + 1), tg), (gx(i + 1), txr), (c, txr))   # under the far half, then up the right
             red = ((fx, fp(1)), (BUS_COLS[1], fp(1)), (BUS_COLS[1], top_f + RISE[1]), (lr, top_f + RISE[1]),
-                   (lr, tr), (c, tr), (c, v5))
+                   (lr, tr), (c, tr), (c, v3))
             black = ((fx, fp(2)), (bx(1), fp(2)), (bx(1), top_f + RISE[2]), (lb, top_f + RISE[2]),
                      (lb, tb), (bx(i + 1), tb), (bx(i + 1), gnd), (c, gnd))
         if i == HEAD:
@@ -225,8 +228,8 @@ def wiring_routes():
              green, f"CMD D7 (8) -- JST 4 -- bus TX row, col S{i}", None),
             (BLACK, ((gndx, bot), (gndx, below - XT_STEP), (xb_, below - XT_STEP), (xb_, jp(2)), (jx, jp(2))),
              black, f"GND (13) -- JST 2 -- bus GND row, col S{i}", None),
-            (RED, ((v5x, bot), (v5x, below), (xr_, below), (xr_, jp(1)), (jx, jp(1))),
-             red, f"5V (14) -- JST 1 -- bus 5V row, col S{i}", None),
+            (RED, ((v3x, bot), (v3x, below), (xr_, below), (xr_, jp(1)), (jx, jp(1))),
+             red, f"3V3 (12) -- JST 1 -- bus 3V3 row, col S{i}", None),
         ]
     return out
 
@@ -285,11 +288,12 @@ def wiring_page(c):
             c.circle(*P(x, y), R(0.55))
     c.setStrokeGray(0)
     c.setFont("Helvetica-Bold", 6)
-    c.drawCentredString(*P(POWER[0] + POWER[2] / 2, POWER[1] + POWER[3] + 1.2), "TX / GND / 5V bus")
+    c.drawCentredString(*P(POWER[0] + POWER[2] / 2, POWER[1] + POWER[3] + 1.2), "TX / GND / SWCLK / 3V3 bus")
     c.setFont("Helvetica", 5)
     c.drawRightString(*P(POWER[0] - 0.6, BUS_ROWS[0] - 0.5), "TX row (1st)")
     c.drawRightString(*P(POWER[0] - 0.6, BUS_ROWS[1] - 0.5), "GND row (2nd)")
-    c.drawRightString(*P(POWER[0] - 0.6, BUS_ROWS[3] - 0.5), "5V row (4th)")
+    c.drawRightString(*P(POWER[0] - 0.6, BUS_ROWS[2] - 0.5), f"SWCLK row (3rd), option p. {PAGE_SWD}")
+    c.drawRightString(*P(POWER[0] - 0.6, BUS_ROWS[3] - 0.5), "3V3 row (4th)")
 
     # wires, then the end labels
     routes = wiring_routes()
@@ -312,7 +316,7 @@ def wiring_page(c):
     # XIAOs: outline, pads, name (no wire crosses a board)
     xl, xr = WIRING_XIAO_X - XIAO_L / 2, WIRING_XIAO_X + XIAO_L / 2
     pad = [xr - 2.88 - k * 2.54 for k in range(7)]
-    used = {11: ("D10", YELLOW), 8: ("D7", GREEN), 13: ("GND", BLACK), 14: ("5V", RED), 1: ("D0", YELLOW),
+    used = {11: ("D10", YELLOW), 8: ("D7", GREEN), 13: ("GND", BLACK), 12: ("3V3", RED), 1: ("D0", YELLOW),
             2: ("D1", YELLOW)}
 
     def usb_outline(yc):                 # USB-C receptacle, approximate, light grey, overhanging the USB end
@@ -376,12 +380,25 @@ def wiring_page(c):
         if xiao and r < 7:
             wire(col, xiao)
     yc = WIRING_XIAO_YS[HEAD]                           # branch inputs: D0 / D1 up off the top edge, then right,
-    bend = []                                           # each a wire soldered straight to its branch's D10
+    bend = []                                           # each from its branch's JST pin 3 (far half)
     for k, (b, ly) in enumerate(zip(BRANCHES, (yc + XIAO_W / 2 + 0.9, yc + XIAO_W / 2 + 2.9))):
         pts = ((pad[k], yc + XIAO_ROW), (pad[k], ly), (BRANCH_STUB_X, ly))
         wire(YELLOW, pts)
         bend.append((b, k, pts[-1]))
     c.setStrokeColorRGB(0, 0, 0)
+
+    def ctag(x, y, word, centre=False):  # colour word in a little outlined white box, as on the SWD page (B&W prints)
+        c.setFont("Helvetica-Bold", 4.5)
+        w = c.stringWidth(word, "Helvetica-Bold", 4.5) / mm / sc + 0.4
+        x0 = x - w / 2 if centre else x
+        c.saveState()
+        c.setFillGray(1)
+        c.setStrokeGray(0.2)
+        c.setLineWidth(0.3)
+        c.rect(*P(x0, y - 0.8), R(w), R(1.3), fill=1, stroke=1)
+        c.restoreState()
+        c.setFillGray(0)
+        c.drawString(*P(x0 + 0.2, y - 0.5), word)
 
     for i in range(3):                  # the two JST halves: far half in the strip, XIAO half off the USB end
         for (x0, y0), name in list(zip(jst_halves(i), ("far half", "XIAO half")))[:2 if i == 0 else 1]:
@@ -397,26 +414,38 @@ def wiring_page(c):
             c.setFont("Helvetica", 4.5)
             c.drawCentredString(*P(x0 + JST_HALF / 2, y0 + 0.6), name)
             c.setFont("Helvetica-Bold", 4.5)
-            for n in range(1, 5):
+            for n, (col, word, _) in enumerate(JST_PINS, 1):   # pin number, then its wire colour in a tag
+                c.setFont("Helvetica-Bold", 4.5)
+                c.setFillGray(0)
                 c.drawString(*P(x0 + 0.9, jst_pin_y(y0, n) - 0.5), str(n))
+                ctag(x0 + 1.65, jst_pin_y(y0, n), word)
+            if i in BRANCHES and name == "far half":     # pin 3: this branch's D10, on to the head (not routed)
+                c.setFillColorRGB(*YELLOW)
+                c.circle(*P(x0, jst_pin_y(y0, 3)), R(0.45), fill=1, stroke=0)
+                c.setFont("Helvetica-Bold", 4.5)
+                c.setFillGray(0)                         # black: readable on a B&W print
+                c.drawString(*P(x0 + 2.1, jst_pin_y(y0, 3) - 1.75), f"S{HEAD} D{BRANCHES.index(i)}")
+            if i in BRANCHES:                            # colour tag on the green's run under the box
+                ctag(x0 + JST_HALF / 2, y0 - RISE[0], "green", centre=True)
+            c.setFillGray(0)
     for r, (col, xiao, far, _, _) in enumerate(routes):  # wire ends and JST pins on top
         c.setFillColorRGB(*col)
         for seg in (xiao if r < 7 else None, far):
             if seg:
                 for q in (seg[0], seg[-1]):
                     c.circle(*P(*q), R(0.45), fill=1, stroke=0)
-    for b, k, (x, y) in bend:                            # branch wire ends: to that radio, no connector
+    for b, k, (x, y) in bend:                            # branch wire ends: from that radio's JST pin 3
         c.setFillColorRGB(*YELLOW)
         c.circle(*P(pad[k], yc + XIAO_ROW), R(0.45), fill=1, stroke=0)
         c.setFont("Helvetica-Bold", 5.5)
-        c.drawString(*P(x + 0.6, y - 0.6), f"S{b} D10 (11)")
+        c.drawString(*P(x + 0.6, y - 0.6), f"from JST S{b} pin 3")
     c.setFillGray(0)
     c.setFont("Helvetica-Bold", 4.5)
     for x, t in zip(BUS_COLS, ("ESP", "S0", "S1", "S2")):
         c.setFillGray(1)
-        c.rect(*P(x - 0.95, BUS_ROWS[2] - 0.75), R(1.9), R(1.5), fill=1, stroke=0)
+        c.rect(*P(x - 0.95, BUS_ROWS[0] + 0.85), R(1.9), R(1.5), fill=1, stroke=0)   # above row A (row C is SWCLK)
         c.setFillGray(0)
-        c.drawCentredString(*P(x, BUS_ROWS[2] - 0.45), t)
+        c.drawCentredString(*P(x, BUS_ROWS[0] + 1.15), t)
 
     def label(x, y, text, right=False):   # on a white patch so wires passing under it don't hide it
         w = c.stringWidth(text, "Helvetica", 5.5) / mm / sc
@@ -445,21 +474,22 @@ def wiring_page(c):
     same = [                                           # where S1 / S2's XIAOs would be
         ("Helvetica-Bold", "STAR WIRING: S0 is the head."),
         ("Helvetica-Bold", "Every XIAO to its own JST, pad for pad:"),
-        ("Helvetica-Bold", "5V (14) -> 1, GND (13) -> 2,"),
-        ("Helvetica-Bold", "D7 CMD (8) -> 4. Head only: D10 (11) -> 3."),
+        ("Helvetica-Bold", "3V3 (12) -> 1, GND (13) -> 2,"),
+        ("Helvetica-Bold", "D10 (11) -> 3, D7 CMD (8) -> 4."),
         ("Helvetica", ""),
-        ("Helvetica", "Shared by every radio on the bus: 5V,"),
+        ("Helvetica", "Shared by every radio on the bus: 3V3,"),
         ("Helvetica", "GND and the ESP32 TX (GPIO21) into"),
         ("Helvetica", "every D7 (CMD). All radios hear the"),
         ("Helvetica", "same commands."),
         ("Helvetica", ""),
         ("Helvetica", "DATA: S1 and S2 send to the head, the"),
         ("Helvetica", "head relays all three to one ESP32 RX."),
-        ("Helvetica", "S1 D10 (11) -> head D0 (1), S2 D10 (11)"),
-        ("Helvetica", "-> head D1 (2): one wire each, soldered"),
-        ("Helvetica", "pad to pad, no connector. Their JST pin 3"),
-        ("Helvetica", "stays empty. Sector = gateway pin and"),
-        ("Helvetica", "the head port (D0 / D1) the data came in."),
+        ("Helvetica", "S1 D10 -> JST S1 pin 3; its far half's"),
+        ("Helvetica", "pin 3 -> head D0 (1). S2 the same ->"),
+        ("Helvetica", "head D1 (2). One short yellow wire each,"),
+        ("Helvetica", "far half to head pad (labelled, not drawn)."),
+        ("Helvetica", "Sector = gateway pin and the head port"),
+        ("Helvetica", "(D0 / D1) the data came in."),
     ]
     # bottom view of the same XIAO: no wires, flipped over its long axis (USB-C stays on the right)
     yb = BOTTOM_VIEW_TOP - XIAO_W / 2
@@ -502,12 +532,13 @@ def wiring_page(c):
     ny = oy + sc * vy0 - 9
     notes = [
         "Head S0 D10 DATA -> ESP RX GPIO17 (34) (gateway pin 0). GPIO16 (32) and GPIO18 (31) stay free for 2 more heads.",
-        "ESP TX GPIO21 (35) -> bus TX row -> every D7. Feed: TX (35) -> TX row, VBUS (40) -> 5V row, GND (38) -> GND row.",
-        "Bus: hole end up, rows bridged, 3rd row spare. ESP32 as drawn (RJ45 side up): VBUS (40) is the top right header pin.",
+        f"ESP TX GPIO21 (35) -> bus TX row -> every D7. Feed: TX (35) -> TX row, 3V3 ({ESP_3V3}) -> jumper -> 3V3 row, GND (38) -> GND row.",
+        f"Bus: hole end up, rows bridged, 3rd row SWCLK (SWD option, page {PAGE_SWD}). 3V3 is pin {ESP_3V3}; 37 is 3V3_EN, never 37. Jumper: 2-pin header + shunt.",
+        f"No XIAO USB while the jumper is in (two supplies on one rail): pull it first. Option: SWD harness, page {PAGE_SWD}.",
     ]
     for n, s in enumerate(notes):
         c.drawString(15 * mm, (ny - n * 4.6) * mm, s)
-    jst_head(c, 15, ny - 15)
+    jst_head(c, 15, ny - 19.5)
 
 
 def jst_head(c, x0, top):
@@ -547,11 +578,12 @@ def jst_head(c, x0, top):
     tx = x0 + hw + 7
     c.setFont("Helvetica", 8.5)
     for n, s in enumerate((
-        "Pins left to right: 1 red 5V, 2 black GND, 3 yellow DATA, 4 green CMD (as the carrier",
+        "Pins left to right: 1 red 3V3, 2 black GND, 3 yellow DATA, 4 green CMD (as the carrier",
         "Up port). Both halves carry the same colours in the same order on the crimp side.",
-        "XIAO tail: red -> 5V (14), black -> GND (13), green -> D7 (8); head only: yellow -> D10 (11).",
-        "Far tail: red -> bus 5V row, black -> bus GND row, green -> bus TX row; head only: yellow",
-        "-> ESP RX GPIO17 (34). Branches: pin 3 empty. Female half on the far tail keeps 5V covered.",
+        "XIAO tail: red -> 3V3 (12), black -> GND (13), yellow -> D10 (11), green -> D7 (8).",
+        "Far tail: red -> bus 3V3 row, black -> bus GND row, green -> bus TX row; yellow: head -> ESP RX",
+        "GPIO17 (34), S1 -> head D0, S2 -> head D1. Female half on the far tail keeps 3V3 covered.",
+        f"SWD JST (option, page {PAGE_SWD}): same colours, GND on pin 2 in both: a swapped plug is harmless.",
     )):
         c.drawString(tx * mm, (top - 7 - n * 4) * mm, s)
 
@@ -585,7 +617,7 @@ def led_page(c):
     c.drawString(15 * mm, (top - 15) * mm, "Option: LED direction ring - power board")
     c.setFont("Helvetica", 9)
     c.drawString(15 * mm, (top - 21) * mm,
-                 "Not to scale: shows connections only. A second 4x4 pad board, the same model as the bus board (page 6).")
+                 f"Not to scale: shows connections only. A second 4x4 pad board, the same model as the bus board (page {PAGE_WIRING}).")
     c.drawString(15 * mm, (top - 25.5) * mm,
                  "PoE splitter's USB-C plug -> socket pigtail -> this board -> plug pigtail -> ESP32; this board -> strip.")
 
@@ -747,7 +779,7 @@ def led_page(c):
         ("", ""),
         ("B", "Notes"),
         ("", "Before soldering, plug the PoE splitter into the socket pigtail and meter red to black: +5 V, red positive."),
-        ("", "The radios stay on VBUS (40) through the bus board (page 6). The strip's current never passes through the ESP32."),
+        ("", f"The radios are on 3V3 (36) through the bus board (page {PAGE_WIRING}). The strip's current never passes through the ESP32."),
         ("", f"Strip: {LED_PIXELS} pixels at {LED_PER_M} per m = {ring_len:.0f} mm = a {ring_len / math.pi:.0f} mm ring, inside the"
              f" {g.DISC_DIAMETER:g} mm deck. Mount it above the deck, facing out,"),
         ("", "and keep it and its wires above the deck: the copper shades the antennas from it."),
@@ -775,8 +807,8 @@ def led_page(c):
         y -= 4.6
 
 
-# Option: unified power + LED board (2026-11-20, user). One stripboard in place of the bus board (page 6) and the LED
-# power board (page 7), for the pipe build: it hangs on the pipe at the 11 o'clock corner (BUS_CLOCK), beside the
+# Option: unified power + LED board (2026-11-20, user). One stripboard in place of the bus board (wiring page) and the LED
+# power board (LED page), for the pipe build: it hangs on the pipe at the 11 o'clock corner (BUS_CLOCK), beside the
 # PoE splitter and the ESP32. The two separate boards stay as they are. The XIAOs take 5 V from the splitter rail,
 # not from the ESP32's VBUS (user), the fuse is one-time (user), the parts are through-hole (stripboard), and a
 # 74HCT125 lifts the ESP32's 3.3 V data to 5 V for the WS2812B (user). Drawn from the component side, strips
@@ -833,7 +865,7 @@ def uni_page(c):
     c.drawString(15 * mm, (top - 15) * mm, "Option: unified power + LED board (pipe build)")
     c.setFont("Helvetica", 9)
     c.drawString(15 * mm, (top - 21) * mm,
-                 "One stripboard instead of the bus board (page 6) and the LED power board (page 7). Not to scale: "
+                 f"One stripboard instead of the bus board (page {PAGE_WIRING}) and the LED power board (page {PAGE_LED}). Not to scale: "
                  "component side, strips vertical.")
     c.drawString(15 * mm, (top - 25.5) * mm,
                  f"Cut {nstrips} strips x {nrows} holes ({nstrips * UNI_PITCH:.1f} x {nrows * UNI_PITCH:.1f} mm). "
@@ -1016,7 +1048,7 @@ def uni_page(c):
     y -= 1.5
     c.setFont("Helvetica-Oblique", 6.8)
     for line in ("The yellow DATA wires don't touch this board: head S0 D10 runs to ESP32 GPIO17, S1 / S2 D10 to the",
-                 "head's D0 / D1 (page 6). The ESP32 VBUS (pin 40) wire is not used: the XIAOs are on the splitter rail."):
+                 f"head's D0 / D1 (page {PAGE_WIRING}). The ESP32 VBUS (pin 40) wire is not used: the XIAOs are on the splitter rail."):
         c.drawString(lx * mm, y * mm, line)
         y -= 3.3
 
@@ -1053,7 +1085,7 @@ def uni_page(c):
         ("", "Before fitting U1, plug the splitter into the socket pigtail and meter A to B: +5 V; C, D, E (below U1) and F-H"),
         ("", "should read 5 V too. Then fit U1 and check: GPIO1 wire unplugged -> E1 low (R2); GPIO1 low -> E1 low;"),
         ("", "GPIO1 high -> E1 at about 5 V."),
-        ("", "Insulating spacer between the copper and the pipe (needed on EMT). The separate boards on pages 6 and 7 still work."),
+        ("", f"Insulating spacer between the copper and the pipe (needed on EMT). The separate boards on pages {PAGE_WIRING} and {PAGE_LED} still work."),
         ("", "Accepted risk (user, 2026-11-20): a short on the strip does not blow F. The splitter current-limits first (~2.6 A"),
         ("", "est.), F carries ~115% of its rating, the 5 V rail falls to ~0.35 V and the mast reboots until the short is cleared"),
         ("", "(sim/run_sim.py, strip_short). Fix if it matters: a 1 A fuse with a 0.8 A firmware cap, or an eFuse on the strip feed."),
@@ -1275,7 +1307,7 @@ def alt_plate_page(c):
         "slim right-angle plug. A 90 deg adapter turns the RJ45 sideways; patch + USB-C lead to the PoE splitter's 4\" box.",
         "Bus by the ESP32's RJ45 end (VBUS 40). Spacers 25-30 mm. Clearances are tight (~2-3 mm): check with the real parts.",
         "Positions: parameters.csv (lay out in plate_layout.svg). The ESP32 clears the deck's centre hole and M3 bolts (grey).",
-        "OPTIONS (builder's choice): this no-pipe split plate or the pipe plate (page 2). Wiring: page 6.",
+        f"OPTIONS (builder's choice): this no-pipe split plate or the pipe plate (page {PAGE_PIPE_PLATE}). Wiring: page {PAGE_WIRING}.",
     ]
     for n, t in enumerate(notes):
         c.drawString(15 * mm, (61 - n * 3.9) * mm, t)
@@ -1310,7 +1342,7 @@ def fl_xiaos():
 
 
 def deck_refs():
-    """Deck parts under the no-pipe plate, plate frame, drawn for reference (2026-11-24, page 1's deck): the centre
+    """Deck parts under the no-pipe plate, plate frame, drawn for reference (2026-11-24, the deck page): the centre
     hole and the M3 collar bolts with their washer keep-out. [(diameter, x, y, label)]"""
     L = layout.Layout(layout.VARIANTS[0])
     out = [(L.pipe_d, 0.0, 0.0, f"deck centre {L.pipe_d:g} mm")]
@@ -1499,15 +1531,15 @@ def fl_plate_page(c):
         f"tie hole pairs {TIE_HOLE:g} mm (3.0-{TIE_HOLE:g} fits a 2.5 mm tie), one per XIAO. No pigtail or feed holes: the parts hang under the plate.",
         "Antenna holes (dotted, 9 x 6.5 mm): the deck's D / P / P2 jacks, shown for reference only. Not by design; drill if you like.",
         f"Centre (blue): {ADAPTER_HOLE:g} mm (7/8\") hole for the 1/2\" male adapter's thread, which also goes through the",
-        "enclosure top; the nut on top (dashed, size est.) clamps both. Ethernet comes down the pipe (page 5).",
+        f"enclosure top; the nut on top (dashed, size est.) clamps both. Ethernet comes down the pipe (page {PAGE_STACK}).",
         "EU: a 20 mm x 1/2\" BSP male adaptor (R 1/2, 21 mm thread) fits the same 22 mm hole, held by a 1/2\" BSP backnut.",
         "Each XIAO (under the plate, component side down, beside its own sector): IPEX4 dot -> orange flat coax run ->",
         "1/2\" HS-100 tie mount (grey), which clamps it, then (dashed orange) down to whichever of its sector's D / P / P2",
-        "jacks is in use, straight below its hole. 5V, GND, D7 to the bus beside them; star wiring (page 6): head S0 D10 down",
-        "the deck's centre hole to ESP32 GPIO17 beside TX, GND, VBUS coming up; S1 / S2 D10 soldered to the head's D0 / D1.",
+        f"jacks is in use, straight below its hole. 5V, GND, D7 to the bus beside them; star wiring (page {PAGE_WIRING}): head S0 D10 down",
+        "the deck's centre hole to ESP32 GPIO17 beside TX, GND, VBUS coming up; S1 / S2 D10 via their JST pin 3 to head D0 / D1.",
         "Seen from the top the IPEX4 is on the left (the board is flipped).",
-        "OPTIONS (builder's choice): this pipe plate or the no-pipe split plate (page 3); bus board under the plate by the adapter,",
-        "or on the pipe inside the core (page 5: then skip the bus M3).",
+        f"OPTIONS (builder's choice): this pipe plate or the no-pipe split plate (page {PAGE_ALT_PLATE}); bus board under the plate by the adapter,",
+        f"or on the pipe inside the core (page {PAGE_STACK}: then skip the bus M3).",
     ]
     for n, t in enumerate(notes):
         c.drawString(15 * mm, (59 - n * 3.4) * mm, t)
@@ -1553,7 +1585,7 @@ def stack_page(c):
     c.drawString(15 * mm, (PAGE_H / mm - 15) * mm, "Pipe stack - top and side views - scale 0.6 (NOT a drilling template)")
     c.setFont("Helvetica", 9)
     c.drawString(15 * mm, (PAGE_H / mm - 21) * mm,
-                 "Hanging from the ceiling, top down: nut, enclosure top, module plate, modules, deck, core, ESP antenna. Frame: page 2.")
+                 f"Hanging from the ceiling, top down: nut, enclosure top, module plate, modules, deck, core, ESP antenna. Frame: page {PAGE_PIPE_PLATE}.")
 
     # ---- top view: a cut through the core below the deck, looking down ----
     c.setFont("Helvetica-Bold", 8)
@@ -1727,9 +1759,9 @@ def stack_page(c):
         "the 11 o'clock corner is left for cables (and the bus option). Ethernet (PoE, green): from the ceiling down the adapter's",
         "bore and the pipe, out a side slot (about 12 x 16 mm, cut before gluing) beside the splitter. An RJ45 plug (11.7 mm wide)",
         "fits the ~16 mm bore: pull it through before fitting any boot, or crimp after. The adapter's thread goes up through the",
-        "module plate and the enclosure top; the nut on top clamps both. Modules and the bus hang under the plate (page 2).",
+        f"module plate and the enclosure top; the nut on top clamps both. Modules and the bus hang under the plate (page {PAGE_PIPE_PLATE}).",
         "OPTION: the bus board can go on the pipe (dashed, 11 o'clock, opposite the ESP32 and splitter) instead of on the plate.",
-        "Side: dashed box = PoE splitter, behind the cut. XIAOs, tie mounts: as page 2. Estimates: adapter, nut,",
+        f"Side: dashed box = PoE splitter, behind the cut. XIAOs, tie mounts: as page {PAGE_PIPE_PLATE}. Estimates: adapter, nut,",
         "enclosure top, splitter size, board depths, antenna length.",
         "EU parts: 20 mm PVC-U pressure pipe (20 mm OD, 1.3 mm under 1/2\" Sch 40; same holes), a 20 mm solvent-weld end cap,",
         "a 20 mm x 1/2\" BSP male adaptor and a 1/2\" BSP backnut, and a 57 mm hole saw for the deck. The RP-SMA bulkhead's",
@@ -1836,7 +1868,7 @@ def deck_page(c):
     c.setFont("Helvetica", 9)
     c.drawString(15 * mm, (PAGE_H / mm - 21) * mm,
                  "Viewed from the TOP. Tape to the board, centre-punch each crosshair you need, then drill. "
-                 "Same frame as the plates (pages 2 and 3).")
+                 f"Same frame as the plates (pages {PAGE_PIPE_PLATE} and {PAGE_ALT_PLATE}).")
     scale_bar(c, 15, PAGE_H / mm - 32)
 
     for Lv in sorted(Ls, key=lambda x: -x.deck_d):     # cut lines: largest solid, the others dashed
@@ -1915,11 +1947,11 @@ def deck_page(c):
         "the face,",
         f"P / P2 = patch {PATCH_OFFSET:g} mm in front (P2 {L.s_P2:g} mm along the face). D{layout.VARIANTS[0]:g} and "
         "P are close: never drill both.",
-        f"Centre: pipe build 2-1/4 in ({PIPE_SAW:.1f} mm) hole saw, for the splitter and ESP32 (page 5); "
+        f"Centre: pipe build 2-1/4 in ({PIPE_SAW:.1f} mm) hole saw, for the splitter and ESP32 (page {PAGE_STACK}); "
         f"otherwise {L.pipe_d:g} mm (1/2 in PVC adapter).",
         f"M3 {COLLAR_HOLE:g} mm x3 = registration to the collar (dashed: {M3_KEEPOUT:g} mm washer keep-out); the "
         "2-1/4 in hole cuts them away.",
-        f"M4 {g.HOLE_M4:g} mm x3 in the core corners = bolts + spacers for the electronics plate (pages 2 and 3), nut "
+        f"M4 {g.HOLE_M4:g} mm x3 in the core corners = bolts + spacers for the electronics plate (pages {PAGE_PIPE_PLATE} and {PAGE_ALT_PLATE}), nut "
         "in the corner (dashed hex).",
         f"Turned like the plates: plate 12 o'clock up, S0 arrow {PLATE_TURN:g} deg clockwise of it, so the plates' "
         "dotted holes sit on these.",
@@ -1977,7 +2009,7 @@ def face_page(c):
         "Plain butt joints: the three faces stand on the deck's copper triangle, corners touching, and are soldered or",
         "copper-taped along each seam (inside, outside or both; tack-solder tape every 10-15 mm). The PCB faces have",
         "tabs; this cut-by-hand face doesn't need them, the finished triangle is the same.",
-        f"Whips hang on the deck's D holes in front of the face (page 1); P / P2 hold a patch {PATCH_OFFSET:g} mm "
+        f"Whips hang on the deck's D holes in front of the face (page {PAGE_DECK}); P / P2 hold a patch {PATCH_OFFSET:g} mm "
         "in front of it.",
         f"Centre {DIPOLE_HOLE:g} mm hole: RP-SMA bulkhead for an antenna on the face (dipole or the printed fin); the nut",
         "goes on the inside, so keep it clear of anything mounted inside the core. No other holes in the face.",
@@ -1991,6 +2023,327 @@ def formulas_page(c):
     is in builds/pcb/out/pcb_print_1to1.pdf."""
     formulas_page_draw(c, radios=False, title="Design formulas - hand build (NOT a template, not to size)")
 
+# SWD harness (2026-12-11, user): the ESP32 flashes all three radios in place, as on the bench rig. Each XIAO gets a
+# second 4-wire JST pigtail on its back SWD pads (same colours and order as the data JST: red, black, yellow, green).
+# SWCLK and GND are shared on the bus board (row C, row B); each radio's SWDIO and nRESET go straight to their own
+# ESP32 pins on the right header, through a series resistor at the ESP32 end. Drawn in its own units (u, 0.125 mm),
+# geometry from the bench sheet; ESP32 pins in the order the wires arrive, so none cross at the header.
+SWD_RH = ("IO20", "IO19", "GND", "IO48", "IO47", "IO46", "IO45", "GND", "IO42", "IO41", "IO40", "IO39", "GND", "IO38",
+          "IO37", "IO36", "IO35", "GND", "IO34", "IO33")   # right header, top to bottom (RJ45 + USB-C end up)
+SWD_AVOID = {"IO19", "IO20", "IO45", "IO46", "IO33", "IO34", "IO35", "IO36", "IO37"}   # USB, straps, octal PSRAM
+SWD_WORD = {RED: "red", BLACK: "black", YELLOW: "yellow", GREEN: "green"}
+SWD_LET = {RED: "R", BLACK: "K", YELLOW: "Y", GREEN: "G"}
+SWD_DASH = {GREEN: (2.6, 0.9, 0.55, 0.9), YELLOW: (1.8, 0.9), RED: (0.55, 0.7), BLACK: ()}   # B&W: line pattern, mm
+
+
+def swd_page(c):
+    s = 0.125                                    # mm per drawing unit
+
+    def P(x, y):
+        return (13 + x * s) * mm, (258 - y * s) * mm
+
+    def path(d):                                 # "M x y H x V y ..." -> points
+        pts, x, y = [], 0.0, 0.0
+        for cmd, args in re.findall(r"([MHV])([^MHV]*)", d):
+            v = [float(a) for a in args.split()]
+            if cmd == "M":
+                x, y = v
+            elif cmd == "H":
+                x = v[0]
+            else:
+                y = v[0]
+            pts.append((x, y))
+        return pts
+
+    def stroke(pts, col, w, dash=()):
+        c.setStrokeColorRGB(*col)
+        c.setLineWidth(w)
+        c.setLineJoin(1)
+        c.setDash(*([[v * mm for v in dash], 0] if dash else []))
+        p = c.beginPath()
+        p.moveTo(*P(*pts[0]))
+        for q in pts[1:]:
+            p.lineTo(*P(*q))
+        c.drawPath(p)
+        c.setDash()
+
+    def text(x, y, t, size=6, bold=False, col=(0, 0, 0), anchor="l"):
+        c.setFillColorRGB(*col)
+        c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+        {"l": c.drawString, "c": c.drawCentredString, "r": c.drawRightString}[anchor](*P(x, y), t)
+        c.setFillGray(0)
+
+    def rect(x, y, w, h, fill=None, stroke_g=0.2, r=0, lw=0.6):
+        c.setLineWidth(lw)
+        c.setStrokeGray(stroke_g)
+        if fill is not None:
+            c.setFillColorRGB(*fill)
+        x0, y0 = P(x, y + h)
+        if r:
+            c.roundRect(x0, y0, w * s * mm, h * s * mm, r * s * mm, fill=fill is not None)
+        else:
+            c.rect(x0, y0, w * s * mm, h * s * mm, fill=fill is not None)
+        c.setFillGray(0)
+
+    rows = {"S0": 235, "S1": 425, "S2": 615}
+    jm, xg, xk, feedy, lg = 204, 140, 80, 125, 95
+
+    def pin_y(name_idx):
+        return 120 + name_idx * 26
+
+    rn_ = SWD_GPIOS
+    direct = [("S0", "RST", rn_[0]), ("S0", "SWDIO", rn_[1]), ("S1", "RST", rn_[2]), ("S1", "SWDIO", rn_[3]),
+              ("S2", "RST", rn_[4]), ("S2", "SWDIO", rn_[5])]
+    sigc = {"SWCLK": GREEN, "SWDIO": YELLOW, "RST": RED, "GND": BLACK}
+    idx = {name: k for k, name in enumerate(SWD_RH)}
+
+    c.setFont("Helvetica-Bold", 13)
+    c.drawString(15 * mm, (PAGE_H / mm - 15) * mm, "Option: SWD harness - flash the radios in place")
+    c.setFont("Helvetica", 9)
+    c.drawString(15 * mm, (PAGE_H / mm - 21) * mm,
+                 "Not to scale: connections only. A second JST per radio on its back SWD pads. GREEN SWCLK and BLACK GND")
+    c.drawString(15 * mm, (PAGE_H / mm - 25.5) * mm,
+                 f"join on the bus board (page {PAGE_WIRING}); YELLOW SWDIO and RED nRESET go to each radio's own ESP32 pins.")
+
+    wires = []
+    pads = lambda r: {"SWCLK": (315, r - 36), "SWDIO": (395, r - 36), "GND": (315, r + 30), "RST": (395, r + 30)}
+    for rn, r in rows.items():
+        rect(250, r - 74, 290, 148, fill=(0.965, 0.973, 0.98), r=8)
+        rect(327, r - 82, 56, 24, fill=(0.78, 0.78, 0.78), r=5)
+        text(355, r - 69, "USB-C", 4.5, True, anchor="c")
+        rect(280, r - 66, 150, 136, fill=(0.07, 0.07, 0.07), r=10, stroke_g=0.07)
+        text(438, r - 22, rn + (" HEAD" if rn == "S0" else ""), 10, True)
+        for k, t in enumerate(("XIAO nRF54L15", "back view,", "pads as on the", "bench radios")):
+            text(438, r - 2 + k * 16, t, 5, col=(0.33, 0.33, 0.33))
+        wires += [(f"M395 {r+30} H420 V{r-58} H{jm+16}", RED), (f"M315 {r+30} H291 V{r-40} H{jm+16}", BLACK),
+                  (f"M395 {r-36} H365 V{r+46} H{jm+16}", YELLOW), (f"M315 {r-36} H345 V{r+60} H{jm+16}", GREEN),
+                  (f"M{jm} {r-40} H{xk}", BLACK), (f"M{jm} {r+60} H{xg}", GREEN)]
+
+    paths = []
+    for rn, sig, gpio in direct:
+        r = rows[rn]
+        st, lane = ((f"M{jm} {r-58} H190 V{r-88}", r - 88) if sig == "RST" else
+                    (f"M{jm} {r+46} H190 V{r+88}", r + 88))
+        paths.append((st, lane, sigc[sig], idx[f"IO{gpio}"]))
+    paths.append((f"M{xg} {feedy} V{lg}", lg, GREEN, idx[f"IO{SWD_SWCLK_GPIO}"]))
+
+    def segs(lane, t, py):
+        return [("h", lane, 190, t), ("v", t, min(lane, py), max(lane, py)), ("h", py, t, 1095)]
+
+    def cross(a_, b_):
+        if a_[0] == b_[0]:
+            return 0
+        h, v = (a_, b_) if a_[0] == "h" else (b_, a_)
+        return 1 if (min(h[2], h[3]) < v[1] < max(h[2], h[3]) and v[2] <= h[1] <= v[3]) else 0
+
+    import itertools
+    ts = [860 + 22 * k for k in range(len(paths))]
+    best, bestp = None, None
+    for p in itertools.permutations(ts):
+        sg = [segs(q[1], t, pin_y(q[3])) for q, t in zip(paths, p)]
+        n = sum(cross(x, y) for i in range(len(sg)) for j in range(i + 1, len(sg)) for x in sg[i] for y in sg[j])
+        if best is None or n < best:
+            best, bestp = n, p
+            if n == 0:
+                break
+    assert best == 0, f"SWD page: {best} crossings at the ESP32 header"
+    for (st, lane, col, k), t in zip(paths, bestp):
+        py = pin_y(k)
+        wires.append((f"{st} H{t} V{py} H1095" if py != lane else f"{st} H1095", col))
+
+    # bus board, rows B and C drawn upright
+    r2 = rows["S2"]
+    rect(45, feedy - 30, 125, r2 + 110 - feedy + 30, fill=(0.18, 0.49, 0.31), stroke_g=0.1, r=10)
+    for x, y1 in ((xg, r2 + 60), (xk, r2 - 40)):
+        stroke([(x, feedy), (x, y1)], (0.6, 0.64, 0.67), 9 * s * mm)
+    for d, col in wires:
+        pts = path(d)
+        stroke(pts, (1, 1, 1), 3.6)
+        stroke(pts, col, 1.6, SWD_DASH[col])
+
+    lo, hi = SWD_RES
+    for rn, sig, gpio in direct:                 # series resistors at the ESP32 end
+        py = pin_y(idx[f"IO{gpio}"])
+        rect(1018, py - 8, 40, 16, fill=(1, 1, 1), stroke_g=0.07, r=2)
+        text(1038, py + 4, f"{lo // 1000}k" if sig == "RST" else f"{hi}", 5, True, anchor="c")
+
+    for x, lab, col in ((xk, "B: GND", BLACK), (xg, "C: SWCLK", GREEN)):
+        text(x, r2 + 86, lab, 4, True, (1, 1, 1), "c")
+        text(x, r2 + 98, SWD_WORD[col].upper(), 4, False, (1, 1, 1), "c")
+    text(108, r2 + 128, f"Bus board (page {PAGE_WIRING})", 8, True, anchor="c")
+    text(108, r2 + 145, "rows B and C drawn upright", 5.5, col=(0.33, 0.33, 0.33), anchor="c")
+    text(110, feedy + 30, "ESP col", 4, True, (1, 1, 1), "c")
+    for rn, r in rows.items():
+        text(110, r + 12, rn, 5.5, True, (1, 1, 1), "c")
+    bpads = [(xg, feedy, GREEN), (xk, feedy, BLACK)]
+    for r in rows.values():
+        bpads += [(xg, r + 60, GREEN), (xk, r - 40, BLACK)]
+    for x, y, col in bpads:
+        c.setFillColorRGB(0.85, 0.7, 0.36)
+        c.setStrokeColorRGB(0.48, 0.35, 0.08)
+        c.setLineWidth(0.5)
+        c.circle(*P(x, y), 13 * s * mm, fill=1)
+        text(x, y + 4.5, SWD_LET[col], 5, True, anchor="c")
+
+    for r in rows.values():                      # JST pairs and colour words on the mating pigtail
+        rect(jm, r - 68, 16, 134, fill=(0.87, 0.87, 0.87), stroke_g=0.2)
+        rect(jm + 16, r - 68, 14, 134, fill=(0.95, 0.95, 0.95), stroke_g=0.2)
+        text(jm + 15, r - 74, "SWD", 4.5, True, (0.33, 0.33, 0.33), "c")
+        for y, col, x in ((r - 88, RED, 236), (r + 88, YELLOW, 236), (r - 40, BLACK, 150), (r + 60, GREEN, 146)):
+            w = c.stringWidth(SWD_WORD[col], "Helvetica-Bold", 4.5) / mm / s + 8
+            rect(x, y - 7, w, 14, fill=(1, 1, 1), stroke_g=0.2, lw=0.3)
+            text(x + 4, y + 4, SWD_WORD[col], 4.5, True)
+        for y, col in ((r - 58, RED), (r - 40, BLACK), (r + 46, YELLOW), (r + 60, GREEN)):
+            text(jm + 23, y + 3.5, SWD_LET[col], 4, True, anchor="c")
+
+    for rn, r in rows.items():                   # radio SWD pads on top
+        for sname, (px, py) in pads(r).items():
+            col = sigc[sname]
+            c.setFillColorRGB(*col)
+            c.setStrokeGray(1)
+            c.setLineWidth(0.4)
+            c.circle(*P(px, py), 8 * s * mm, fill=1)
+            text(px, py + 3.5, SWD_LET[col], 4, True, (1, 1, 1) if col == BLACK else (0, 0, 0), "c")
+            ly = py + 18 if py < r else py - 26
+            text(px, ly, sname, 3.8, False, (1, 1, 1), "c")
+            text(px, ly + 9, SWD_WORD[col].upper(), 3.8, True, (1, 1, 1), "c")
+
+    # ESP32, right header (the side away from the radios on the plate)
+    rect(1240, 52, 70, 26, fill=(0.78, 0.78, 0.78), r=6)
+    text(1275, 69, "USB-C", 5, True, anchor="c")
+    rect(1080, 70, 390, 590, fill=(0.965, 0.973, 0.98), r=8)
+    text(1275, 92, "Waveshare ESP32-S3-ETH", 8, True, anchor="c")
+    text(1275, 108, "right header, silkscreen names (RJ45 + USB-C end up)", 5, col=(0.33, 0.33, 0.33), anchor="c")
+    used = {f"IO{g_}": (f"{rn} {'nRESET' if sig == 'RST' else 'SWDIO'}", sigc[sig]) for rn, sig, g_ in direct}
+    used[f"IO{SWD_SWCLK_GPIO}"] = ("SWCLK (all 3, row C)", GREEN)
+    for k, name in enumerate(SWD_RH):
+        y = pin_y(k)
+        c.setStrokeGray(0.2)
+        c.setLineWidth(0.5)
+        if name in used:
+            role, col = used[name]
+            c.setFillColorRGB(*col)
+            c.circle(*P(1100, y), 9 * s * mm, fill=1)
+            text(1100, y + 4, SWD_LET[col], 4.5, True, (1, 1, 1) if col == BLACK else (0, 0, 0), "c")
+            text(1116, y + 4, name, 6, True)
+            text(1180, y + 4, f"{role} = {SWD_WORD[col].upper()}", 6, True)
+        else:
+            c.setFillGray(0.75 if name in SWD_AVOID else 1)
+            c.circle(*P(1100, y), 8 * s * mm, fill=1)
+            text(1116, y + 4, name + ("  (avoid)" if name in SWD_AVOID else ""), 5.5,
+                 col=(0.45, 0.45, 0.45) if name in SWD_AVOID else (0, 0, 0))
+    text(1095, 648, "grey: USB, strapping or PSRAM pins", 5, col=(0.33, 0.33, 0.33))
+
+    ky = 745                                     # wire key: colour, word and line pattern
+    rect(560, ky - 24, 520, 48, fill=(0.965, 0.973, 0.98), r=8)
+    for k, (sig, col) in enumerate((("SWCLK", GREEN), ("SWDIO", YELLOW), ("nRESET", RED), ("GND", BLACK))):
+        x = 574 + k * 126
+        stroke([(x, ky), (x + 34, ky)], col, 1.6, SWD_DASH[col])
+        text(x + 40, ky - 2, SWD_WORD[col].upper(), 5.5, True)
+        text(x + 40, ky + 12, sig, 5.5)
+
+    # text blocks, page mm
+    def block(x, y, title, lines, w=None, box=None):
+        if box:
+            c.setFillColorRGB(*box[0])
+            c.setStrokeColorRGB(*box[1])
+            c.setLineWidth(0.8)
+            c.rect((x - 2.5) * mm, (y - len(lines) * 3.7 - 3) * mm, w * mm, (len(lines) * 3.7 + 9.5) * mm, fill=1)
+            c.setFillGray(0)
+        c.setFont("Helvetica-Bold", 9.5)
+        c.drawString(x * mm, (y + 2) * mm, title)
+        c.setFont("Helvetica", 7.5)
+        for n, t in enumerate(lines):
+            c.drawString(x * mm, (y - 3 - n * 3.7) * mm, t)
+
+    tbl = [("Radio", "Signal", "Wire", "Goes via", "ESP32 pin", "Series R")]
+    tbl += [("all 3", "GND", "BLACK", "bus row B (GND)", f"GND (38), page {PAGE_WIRING}", "-"),
+            ("all 3", "SWCLK", "GREEN", "bus row C (SWCLK)", f"IO{SWD_SWCLK_GPIO}", "-")]
+    for rn, sig, g_ in direct:
+        tbl.append((rn, "nRESET" if sig == "RST" else "SWDIO", "RED" if sig == "RST" else "YELLOW", "direct",
+                    f"IO{g_}", f"{lo // 1000} k" if sig == "RST" else f"{hi} R"))
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawString(15 * mm, 156 * mm, "Connections")
+    for n, row in enumerate(tbl):
+        c.setFont("Helvetica-Bold" if n == 0 else "Helvetica", 7.5)
+        for x, v in zip((15, 29, 43, 58, 87, 113), row):
+            c.drawString(x * mm, (150.5 - n * 3.7) * mm, v)
+
+    block(132, 156, "Building it", [
+        "1. Solder a 4-wire SWD pigtail to each XIAO's back",
+        "   pads (G top left, Y top right, K bottom left, R bottom",
+        "   right, USB-C up), before the XIAO is tied down.",
+        "2. Its mate: GREEN to bus row C, BLACK to row B.",
+        f"3. One GREEN from row C's ESP column to IO{SWD_SWCLK_GPIO}.",
+        "4. Each YELLOW and RED to its own ESP32 pin, with",
+        f"   {lo // 1000} k inline in RED, {hi} R in YELLOW (heat-shrink).",
+        "5. Flag every SWD tail S0 / S1 / S2 and SWD.",
+    ], w=72, box=((0.92, 0.965, 0.93), (0.18, 0.49, 0.31)))
+
+    block(15, 112, "Check before powering", [
+        "1. Meter: row C (SWCLK) and row B (GND) each joined; no continuity row C to B, C to A (TX) or C to D (3V3).",
+        "2. Count the right header from IO48 down; IO45 / IO46 (straps) sit between IO47 and IO42: never land a wire there.",
+        "3. Board check: ESP32-S3R8 (3.3 V PSRAM). On an R8V board IO47 / IO48 run at 1.8 V: use other pins.",
+        "4. SWDIO is never shared (all three would answer at once); shared SWCLK is fine.",
+        "5. The XIAO's back faces the plate: lay the SWD pigtail flat, Kapton over the pads, out past the board edge.",
+    ], w=186, box=((1.0, 0.953, 0.804), (0.72, 0.53, 0.04)))
+
+    block(15, 82, "A swapped SWD / data plug is harmless (both JSTs: GND on pin 2, 3V3 not 5V)", [
+        "SWD tail in a data socket: RST gets 3V3 (radio just runs), SWDIO meets DATA (an ESP RX or a head branch input),",
+        "SWCLK meets CMD (the ESP TX). Data tail in an SWD socket: the XIAO's 3V3 is fed through the 1 k (under 3.3 mA,",
+        "it doesn't run), D10 meets SWDIO through the 330 R, D7 meets SWCLK. Nothing breaks; it just doesn't work.",
+    ], w=186, box=((0.92, 0.965, 0.93), (0.18, 0.49, 0.31)))
+
+    c.setFont("Helvetica", 7)
+    for n, t in enumerate((
+        f"ESPHome swd_flasher: swclk {SWD_SWCLK_GPIO}; S0 swdio {rn_[1]} / nreset {rn_[0]}; S1 swdio {rn_[3]} / "
+        f"nreset {rn_[2]}; S2 swdio {rn_[5]} / nreset {rn_[4]}.",
+        "Today swd_flasher takes one target: it needs a per-radio target list on the shared swclk to flash all three.",
+        "Pins: the left header keeps head DATA (IO17), CMD TX (IO21), GND (38), 3V3 (36) and IO16 / IO18 for two more heads;",
+        "SWD takes the right header, away from the radios: run its wires round the ESP32's RJ45 end.",
+        f"{lo // 1000} k in each RED as the PCB's R35 / R38 / R41. Pigtail crossings (forced by the JST order red, black, yellow, green):",
+        "YELLOW over GREEN in each pigtail and after each JST, BLACK over row C. White gap = not joined.",
+        "Optional: skip this page to flash each radio over its USB-C before it goes in (no in-place updates then);",
+        f"bus row C then stays empty, and GND already comes from pin 38 on page {PAGE_WIRING}.",
+        f"No XIAO USB while the 3V3 jumper (page {PAGE_WIRING}) is in. Pull the jumper to use a XIAO's USB; ESP32 USB is always fine.",
+    )):
+        c.drawString(15 * mm, (63 - n * 3.3) * mm, t)
+
+    # resistor colour bands, words under each band (B&W printing); the tolerance band is set apart at the right
+    bandc = {"black": (0.07, 0.07, 0.07), "brown": (0.48, 0.25, 0.07), "red": (0.82, 0.19, 0.18),
+             "orange": (0.94, 0.55, 0.0), "gold": (0.79, 0.64, 0.15)}
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawString(15 * mm, 32 * mm, "Resistor colour bands")
+    c.setFont("Helvetica", 7.5)
+    c.drawString(53 * mm, 32 * mm, "(word under each band; read from the end away from the gap)")
+    for k, (t, bands) in enumerate(((f"{hi} R, 4-band 5%", ("orange", "orange", "brown", "gold")),
+                                    (f"{hi} R, 5-band 1%", ("orange", "orange", "black", "black", "brown")),
+                                    (f"{lo // 1000} k, 4-band 5%", ("brown", "black", "red", "gold")),
+                                    (f"{lo // 1000} k, 5-band 1%", ("brown", "black", "black", "brown", "brown")))):
+        x, y = 15 + k * 47, 23
+        c.setFont("Helvetica-Bold", 7.5)
+        c.drawString(x * mm, (y + 3.5) * mm, t)
+        c.setStrokeGray(0.45)
+        c.setLineWidth(1.2)
+        c.line(x * mm, (y + 1) * mm, (x + 42) * mm, (y + 1) * mm)
+        c.setStrokeGray(0.2)
+        c.setLineWidth(0.6)
+        c.setFillColorRGB(0.92, 0.86, 0.72)
+        c.roundRect((x + 4) * mm, (y - 0.5) * mm, 34 * mm, 3 * mm, 1.2 * mm, fill=1)
+        bx = [x + 8 + i * 5 for i in range(len(bands) - 1)] + [x + 34.5]
+        for i, (xb, b) in enumerate(zip(bx, bands)):
+            c.setFillColorRGB(*bandc[b])
+            c.setStrokeGray(0.2)
+            c.setLineWidth(0.3)
+            c.rect((xb - 1) * mm, (y - 0.5) * mm, 2 * mm, 3 * mm, fill=1)
+            ty = y - 4 - (i % 2) * 3
+            c.setStrokeGray(0.55)
+            c.line(xb * mm, (y - 0.5) * mm, xb * mm, (ty + 2.2) * mm)
+            c.setFillGray(0)
+            c.setFont("Helvetica", 6.5)
+            c.drawCentredString(xb * mm, ty * mm, b)
+
+
 BUILD_TAGS = {           # which build type each page belongs to (user, 2026-11-10): builders pick one, alt or pipe
     deck_page: ("BOTH BUILDS", "pipe and no pipe, both duck spacings", (0.3, 0.3, 0.3)),
     alt_plate_page: ("NO PIPE", "pick one: pipe or no pipe", (0.1, 0.35, 0.7)),
@@ -2001,16 +2354,25 @@ BUILD_TAGS = {           # which build type each page belongs to (user, 2026-11-
     led_page: ("OPTION", "LED direction ring; pipe and no pipe", (0.55, 0.35, 0.05)),
     uni_page: ("OPTION", "unified power + LED board; pipe build", (0.55, 0.35, 0.05)),
     formulas_page: ("REFERENCE", "no radio placement (PCB PDF); no need to print", (0.3, 0.3, 0.3)),
+    swd_page: ("OPTION", "SWD harness; pipe and no pipe", (0.55, 0.35, 0.05)),
 }
+
+
+PAGE_OF = {deck_page: PAGE_DECK, fl_plate_page: PAGE_PIPE_PLATE, alt_plate_page: PAGE_ALT_PLATE, face_page: PAGE_FACE,
+           stack_page: PAGE_STACK, wiring_page: PAGE_WIRING, led_page: PAGE_LED, uni_page: PAGE_UNI,
+           formulas_page: PAGE_FORMULAS, swd_page: PAGE_SWD}   # page numbers: PAGE_* in parameters.csv
+assert sorted(PAGE_OF.values()) == list(range(1, len(PAGE_OF) + 1)), "PAGE_* must number the pages 1..N once each"
 
 
 def build_tag(c, page, n):
     """Box naming the build type the page is for, plus the page set of each build. Right of the scale bar,
     below the titles; on the wiring page (no room there) beside the title."""
     head, sub, rgb = BUILD_TAGS[page]
-    sets = "Pipe: pages 1, 2, 4, 5, 6   No pipe: pages 1, 3, 4, 6"
+    pipe = sorted((PAGE_DECK, PAGE_PIPE_PLATE, PAGE_FACE, PAGE_STACK, PAGE_WIRING))
+    nopipe = sorted((PAGE_DECK, PAGE_ALT_PLATE, PAGE_FACE, PAGE_WIRING))
+    sets = f"Pipe: pages {', '.join(map(str, pipe))}   No pipe: pages {', '.join(map(str, nopipe))}"
     x1 = PAGE_W - 12 * mm
-    y1 = PAGE_H - (6.5 if page in (wiring_page, led_page, uni_page) else 27.5) * mm
+    y1 = PAGE_H - (6.5 if page in (wiring_page, led_page, uni_page, swd_page) else 27.5) * mm
     w = max(c.stringWidth(head, "Helvetica-Bold", 8.5), c.stringWidth(sub, "Helvetica", 6),
             c.stringWidth(sets, "Helvetica", 6)) + 4 * mm
     h = 10 * mm
@@ -2037,9 +2399,8 @@ def main():
     # drill templates first (deck, plates, back panel), then the stack view and wiring diagram (user, 2026-11-09),
     # the LED direction ring option after the wiring it adds to (2026-11-16), then the unified power + LED board
     # option that can replace the bus and LED boards (2026-11-20), design formulas at the very end as a
-    # reference page (2026-11-12)
-    pages = (deck_page, fl_plate_page, alt_plate_page, face_page, stack_page, wiring_page, led_page, uni_page,
-             formulas_page)
+    # reference page (2026-11-12), then the SWD harness option (2026-12-11). The order itself is PAGE_* in parameters.csv
+    pages = sorted(PAGE_OF, key=PAGE_OF.get)
     for n, page in enumerate(pages, 1):
         page(c)
         build_tag(c, page, n)

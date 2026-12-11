@@ -3,8 +3,10 @@
 Build the mast by hand from copper-clad board, acrylic and stripboard, with printable 1:1 templates. The PCB build is the other way to build the same mast: [`../pcb/README.md`](../pcb/README.md). Both builds share the same physical layout of antennas and plates (deck size per duck spacing, antenna holes, faces, pipe hole, M3 registration holes), computed once in [`common/layout.py`](../../common/layout.py) from [`common/parameters.csv`](../../common/parameters.csv). This build's own numbers (templates, plates, wiring, the copper deck, the LED ring and unified board options) are in [`parameters.csv`](parameters.csv) here.
 
 > **Status (2026-11-24): the templates follow the shared layout and the star wiring.**
-> - **Updated:** page 1 (one deck drill template for both duck spacings: D15 and D31 holes, 2-1/4" centre hole for the pipe build, 146.3 mm cut line with the 144 mm line dashed, no part positions; drawn in the plates' frame so every hole lines up with them), pages 2-3 (plates: dotted D15 and D31 reference holes; the no-pipe plate shows the deck's centre hole and M3 bolts), page 4 (plain face, one 6.5 mm centre hole, butt joints), page 6 (star wiring, relay protocol 4) and page 9 (formulas, printed from `common/layout.py`).
-> - **Not updated yet:** page 7 (LED ring) and page 8 (unified board: its wire list still shows each radio's own data wire).
+> - **Updated:** the deck page (one deck drill template for both duck spacings: D15 and D31 holes, 2-1/4" centre hole for the pipe build, 146.3 mm cut line with the 144 mm line dashed, no part positions; drawn in the plates' frame so every hole lines up with them), the two plate pages (plates: dotted D15 and D31 reference holes; the no-pipe plate shows the deck's centre hole and M3 bolts), the face page (plain face, one 6.5 mm centre hole, butt joints), the wiring page (star wiring, relay protocol 4) and the formulas page (formulas, printed from `common/layout.py`).
+> - **Not updated yet:** the LED ring page and the unified board page (unified board: its wire list still shows each radio's own data wire and 5 V radios).
+> - **2026-12-11:** radios on 3V3 from the ESP32 (pin 36, jumper) instead of 5V; an optional SWD harness page (see Firmware and pins).
+> - **Page numbers** come from the `PAGE_*` rows of `parameters.csv` (group `pages`): reorder there and rerun `make_templates.py` and `../../docs/make_build_docs.py`; the PDF and `BUILD.md` follow. This README names pages instead of numbering them, except the list under [Print the templates](#print-the-templates).
 > - **Decided:** electronics on the acrylic plate above the deck (the on-deck layout is the PCB build's); the plate keeps its three M4 bolts in the deck's core corners, with spacers, so its radios sit near the deck. Faces are plain butt-jointed squares. The LED ring stays as an option.
 > - `shield_deck_gerbers.zip` (`make_shield_deck.py`, a bare 146 mm deck for 31 mm ducks) is the older layout and is superseded by the deck template and the PCB decks; it stays in the repo.
 
@@ -14,20 +16,31 @@ Both builds run the same scanner firmware ([`scanner_fw/`](../../scanner_fw/READ
 
 | | Uplink TX (to the gateway or the head radio) | Command RX | Branch RX |
 | --- | --- | --- | --- |
-| Hand build, templates page 6 (2026-11-24, relay protocol 4) | D10 (head S0 to the ESP32, S1 / S2 to the head) | D7 | head D0 (S1) / D1 (S2) |
+| Hand build, templates wiring page (2026-11-24, relay protocol 4) | D10 (head S0 to the ESP32, S1 / S2 to the head) | D7 | head D0 (S1) / D1 (S2) |
 | Hand build, masts wired before 2026-11-24 | D6 (issue #1's move to D8 is cancelled) | D7 | - |
 | Scanner firmware 0.8.0 (`scanner_fw/app.overlay`) | D8 | D7 | - |
 | PCB deck rev 3 (relay protocol 4) | D10 (head to J1 DATA, the other two to the head) | D7 | head D0 / D1 |
 
 D8 has no UART on the nRF54L15, so the D8 wiring of issue #1 and firmware 0.8.0 can't carry the stream. Both builds are now drawn on the protocol 4 pins (D10, D7, D0 / D1), the one firmware for both; it isn't in `scanner_fw/` yet (0.8.0 is still per-radio D8).
 
-Star wiring on the plate: S0 is the head (as U2 on the PCB deck). Its D10 goes through JST pin 3 to the ESP32's GPIO17 (header pin 34, gateway pin 0); S1's D10 goes to the head's D0 and S2's D10 to its D1, each one wire soldered pad to pad (no connector), so their JST pin 3 stays empty. 5V, GND and CMD (every D7, from the ESP32's GPIO21) run through the bus board as before. GPIO16 and GPIO18 are left free for two more heads.
+Star wiring on the plate: S0 is the head (as U2 on the PCB deck). Its D10 goes through JST pin 3 to the ESP32's GPIO17 (header pin 34, gateway pin 0); S1's D10 goes through its own JST pin 3, then a short yellow wire from that far half's pin 3 to the head's D0; S2 the same to the head's D1 (changed 2026-12-11: was soldered pad to pad, pin 3 empty). Every JST then carries all four wires, so any radio unplugs. 3V3, GND and CMD (every D7, from the ESP32's GPIO21) run through the bus board. GPIO16 and GPIO18 are left free for two more heads.
+
+**Power and SWD (2026-12-11, tested on the bench rig first):**
+
+- **3V3, not 5V:** each radio's red wire goes to its XIAO 3V3 pin (12), not 5V (14). The bus 3V3 row is fed from the ESP32's 3V3 (header pin 36, never 37 = 3V3_EN) through a removable jumper. The ESP32's 3V3 regulator is a JW5060 buck (3 A).
+- **USB:** no XIAO USB while the jumper is in (two supplies on one rail): pull it first. ESP32 USB is always fine.
+- **SWD harness (optional, its own page):** a second JST per radio on its back SWD pads, in the same colour order. SWCLK (green) and GND (black) join on the bus board (row C, row B). Each radio's SWDIO (yellow, through 330 R) and nRESET (red, through 1 k, as the PCB's R35 / R38 / R41) go to its own ESP32 pin on the right header: SWCLK IO48; S0 IO42 / IO47, S1 IO40 / IO41, S2 IO38 / IO39 (SWDIO / nRESET).
+- **Swapped plugs:** both JSTs have GND on pin 2 and carry 3V3, and the resistors limit the rest, so a swapped SWD / data plug is harmless (see the SWD page).
+- **Without SWD:** flash each radio over its USB-C before it goes in (no in-place updates then); bus row C stays empty, and GND already comes from pin 38 on the wiring page.
+- **Pins to check:** IO47 / IO48 are 3.3 V on the ESP32-S3R8; an R8V board runs them at 1.8 V.
+- **Firmware:** `swd_flasher` takes one target today; it needs a per-radio target list on the shared SWCLK to flash all three.
+- **Older pages:** the LED ring page is unchanged. The unified board page still feeds the XIAOs 5 V from the splitter, the older wiring.
 
 ## Build it
 
 **Follow [`BUILD.md`](BUILD.md)**: decisions (duck spacing, pipe or no pipe, EMT, options), pages to print, BOM, drill sizes, zip ties and the steps, generated from the CSVs here by `docs/make_build_docs.py`. Below: the two options in detail, then the scripts.
 
-**Option: LED direction ring** (page 7). A WS2812B strip wrapped into a ring above the deck, facing out, to light toward a detected beacon:
+**Option: LED direction ring** (its own page). A WS2812B strip wrapped into a ring above the deck, facing out, to light toward a detected beacon:
 
 - **Power:** a second 4x4 pad board between the PoE splitter and the ESP32. A USB-C socket pigtail takes the splitter's plug, a USB-C plug pigtail feeds the ESP32, and the strip hangs off a fused row, so its current never passes through the ESP32.
 - **Size:** 24 pixels of 60-per-metre strip make a 127 mm ring, inside the 146 mm deck (`LED_PIXELS`, `LED_PER_M`). Keep the strip and its wires above the deck: the copper shades the antennas from them.
@@ -36,7 +49,7 @@ Star wiring on the plate: S0 is the head (as U2 on the PCB deck). Its D10 goes t
 - **Bulk capacitor, surface-mount option:** a 330 uF 10 V polymer tantalum chip in the 7343 (2917) case, in place of the leaded can: KEMET T591X337M010ATE025, T545Y337M010ATE035 or T525Y337M010ATE035. Others that match: [Mouser search](https://www.mouser.com/en/c/passive-components/capacitors/tantalum-capacitors/tantalum-capacitors-polymer/?capacitance=330%20uF&case%20code%20-%20in=2917&termination%20style=SMD%2FSMT&voltage%20rating%20dc=10%20VDC~~16%20VDC&instock=y&rp=passive-components%2Fcapacitors%2Ftantalum-capacitors%2Ftantalum-capacitors-polymer%7C~Voltage%20Rating%20DC&sort=pricing&qty=1). Polymer only, not solid (manganese dioxide) tantalum.
 - **Status:** wiring only. The gateway firmware does not drive the strip yet, and the ring's effect on reception has not been measured.
 
-**Option: unified power + LED board** (page 8, pipe build, 2026-11-20). One 0.1 in stripboard (10 strips x 23 holes, 25.4 x 58.4 mm) in place of the bus board (page 6) and the LED power board (page 7), which both stay as they are. It hangs on the pipe at the 11 o'clock corner beside the splitter and the ESP32:
+**Option: unified power + LED board** (its own page, pipe build, 2026-11-20). One 0.1 in stripboard (10 strips x 23 holes, 25.4 x 58.4 mm) in place of the bus board (wiring page) and the LED power board (LED ring page), which both stay as they are. It hangs on the pipe at the 11 o'clock corner beside the splitter and the ESP32:
 
 - **Power:** the splitter's USB-C plug goes into a socket pigtail on the board; a plug pigtail feeds the ESP32. The three XIAOs take 5 V from the same splitter rail, not from the ESP32's VBUS (pin 40), so that wire goes. The strip is fused (one-time, 2 A); the ESP32 and XIAO feed is not.
 - **Data:** a 74HCT125 buffer (U1, gate 1; gates 2-4 tied off) lifts the ESP32's 3.3 V GPIO1 to 5 V for the WS2812B, then the 330 ohm series resistor. A 10 kohm pull-down (R2) on the buffer's input keeps the strip dark while the ESP32 boots and GPIO1 floats. The TX bus (GPIO21 to every D7) is a strip of its own.
@@ -45,7 +58,7 @@ Star wiring on the plate: S0 is the head (as U2 on the PCB deck). Its D10 goes t
 - **Accepted risk (user, 2026-11-20): a strip short reboots the mast.** The PoE splitter current-limits (about 2.6 A, estimated) before the 2 A fuse opens: the fuse carries about 115% of its rating, where the 251 series has no maximum opening time, and the shared 5 V rail falls to about 0.35 V, so the ESP32 and XIAOs reset until the short is cleared. See `sim/` (case `strip_short`). If it starts to matter: a 1 A fuse with a 0.8 A firmware cap (a short is then 260%, opening within 1 s, still with a brief reboot) or an eFuse / high-side switch on the strip feed. Measuring the splitter's real limit may also change the picture.
 - **Status:** drawn only, not built. The layout is a table in `make_templates.py` (`UNI_*`), sizes in `parameters.csv` (group `uni`).
 
-Page 9 shows how the parts are sized: the monopole (D hole) spacing from the wavelength, the triangle core and back panels, and every hole radius on the baseplate (shield deck), worked out from the current `parameters.csv` values. It leaves out the PCB deck's radio placement (XIAOs, IPEX4, tie squares, J1 / J2): the same page with the radios is the last page of `../pcb/out/pcb_print_1to1.pdf`. Both come from `common/formulas_page.py`.
+The design formulas page shows how the parts are sized: the monopole (D hole) spacing from the wavelength, the triangle core and back panels, and every hole radius on the baseplate (shield deck), worked out from the current `parameters.csv` values. It leaves out the PCB deck's radio placement (XIAOs, IPEX4, tie squares, J1 / J2): the same page with the radios is the last page of `../pcb/out/pcb_print_1to1.pdf`. Both come from `common/formulas_page.py`.
 
 ## Next
 
@@ -84,13 +97,16 @@ The pages, in order (pick one build type, pipe or no pipe, and print only its pa
 
 1. Deck drill template (both)
 2. Pipe plate (pipe only)
-3. No-pipe split plate (no pipe only)
-4. Face (both)
-5. Pipe stack views, not to scale (pipe only)
-6. Wiring diagram (both)
-7. Option: LED direction ring (both, only if you add the ring)
-8. Option: unified power + LED board (pipe, only if you use it instead of the bus and LED boards)
-9. Design formulas (reference, not to size; radio placement is in the PCB print PDF)
+3. Option: SWD harness, the ESP32 flashes all three radios in place (both, only if you want in-place flashing)
+4. No-pipe split plate (no pipe only)
+5. Face (both)
+6. Pipe stack views, not to scale (pipe only)
+7. Wiring diagram (both)
+8. Option: LED direction ring (both, only if you add the ring)
+9. Option: unified power + LED board (pipe, only if you use it instead of the bus and LED boards)
+10. Design formulas (reference, not to size; radio placement is in the PCB print PDF)
+
+These numbers are the `PAGE_*` rows of `parameters.csv`.
 
 ### Change a measurement or size
 
@@ -136,7 +152,7 @@ How the cells read:
    - Every rule shows `ok` or `FAIL`, with the worst gap and where it is.
    - On a failure, move that part and repeat from step 5.
    - It only reads one plate if you name it: `python read_plate_svg.py alt` or `python read_plate_svg.py pipe`.
-7. `python make_templates.py`, then print pages 2 and 3 (pipe and no-pipe plates) and check them against the real parts before drilling.
+7. `python make_templates.py`, then print the pipe and no-pipe plate pages and check them against the real parts before drilling.
 8. Commit `parameters.csv` and the SVG together so they stay in step.
 
 ### The rules

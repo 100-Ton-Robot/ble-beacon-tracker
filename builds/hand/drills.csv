@@ -9,5 +9,5 @@ HOLE_RPSMA,,"Deck: RP-SMA antenna jack, one per sector (D15, D31, P or P2)",3,3
 HOLE_M4,,Deck: M4 bolts in the core corners (plate spacers),3,3
 COLLAR_HOLE,,"Deck: M3 registration to the collar (optional, as the PCB deck)",0 or 3,0 or 3
 BOX_HOLE,,PoE splitter's 4 in round box,,1
-DIPOLE_HOLE,,Face: RP-SMA bulkhead at the face centre (only for a face antenna: dipole or printed fin; page 4),0 or 1 per face,0 or 1 per face
-HOLE_RPSMA,,"Plate: antenna holes (dotted on pages 2-3, reference only)",0 (up to 9),0 (up to 9)
+DIPOLE_HOLE,,Face: RP-SMA bulkhead at the face centre (only for a face antenna: dipole or printed fin; page {PAGE_FACE}),0 or 1 per face,0 or 1 per face
+HOLE_RPSMA,,"Plate: antenna holes (dotted on pages {PAGE_PIPE_PLATE} and {PAGE_ALT_PLATE}, reference only)",0 (up to 9),0 (up to 9)

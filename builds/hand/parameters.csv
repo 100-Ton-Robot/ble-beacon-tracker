@@ -42,7 +42,11 @@ SECTOR_RX_PINS,34 32 31,pin,design,wiring,"ESP32 header pins for gateway pins 0-
 SECTOR_RX_GPIOS,17 16 18,pin,design,wiring,the same pins as GPIO numbers
 ESP_TX,35 21,pin,design,wiring,"ESP32 TX to the bus TX row (every XIAO's D7): header pin, GPIO"
 XIAO_ROW,7.6,mm,estimated,wiring,XIAO pad rows +- this from the centre line
-BUS_ROWS,50.6 48.1 45.6 43.1,mm,drawing,wiring,"bus pad rows A-D, top to bottom: A ESP TX (every D7), B GND, D 5V"
+BUS_ROWS,50.6 48.1 45.6 43.1,mm,drawing,wiring,"bus pad rows A-D, top to bottom: A ESP TX (every D7), B GND, C SWCLK (SWD page), D 3V3 (2026-12-11; was 5V)"
+ESP_3V3,36,pin,design,wiring,"ESP32 header pin feeding the bus 3V3 row through a removable jumper (2026-12-11, as the bench; was VBUS pin 40 to a 5V row)"
+SWD_SWCLK_GPIO,48,pin,design,wiring,"ESP32 GPIO to the bus SWCLK row (every radio's SWCLK), right header (2026-12-11)"
+SWD_GPIOS,47 42 41 40 39 38,pin,design,wiring,"ESP32 GPIOs, right header: S0 nRESET SWDIO, S1 nRESET SWDIO, S2 nRESET SWDIO (2026-12-11)"
+SWD_RES,1000 330,ohm,design,wiring,"series resistors at the ESP32 end: each nRESET (as the PCB R35 / R38 / R41), each SWDIO (limits a swapped plug)"
 WIRING_SCALE,2.0,ratio,drawing,wiring,wiring page is enlarged for reading; not a drilling template
 WIRING_VIEW,-15.0 -27.0 68.0 62.0,mm,drawing,wiring,plate area shown: x0 y0 x1 y1
 WIRING_XIAO_DX,6.0,mm,drawing,wiring,XIAOs drawn this much right of XIAO_X so the tails have room (user 2026-11-09)
@@ -55,8 +59,8 @@ XT_STEP,0.6,mm,drawing,wiring,lane spacing above / below the XIAO
 YELLOW_LANES,6.0 6.0 5.2,mm,drawing,wiring,yellow verticals to the ESP32 RX pins
 FEED_TX_LANE,4.8,mm,drawing,wiring,"ESP TX feed vertical, left of the bus pads"
 BUS_LANE,0.85,mm,drawing,wiring,"black lane this far left of its bus column, green this far right"
-RISE,0.6 1.3 2.0,mm,drawing,wiring,"S1 / S2 green, red, black rise above the far half before turning right"
-GREEN_RISE_X,10.0,mm,drawing,wiring,S1 / S2 green rises here
+RISE,1.2 1.3 2.0,mm,drawing,wiring,"S1 / S2 green drops this far below the far half, red / black rise this far above it, before turning right (green under the box 2026-12-11)"
+GREEN_RISE_X,10.0,mm,drawing,wiring,"S1 / S2 green drops here, from pin 4 to under the far half"
 RIGHT_LANES,16.2 16.85 17.5 18.15 18.8 19.45,mm,drawing,wiring,"S1 black, red, green, S2 black, red, green, up the right"
 TOP_TURNS,36.6 37.4 38.2 39.0 39.8 40.6,mm,drawing,wiring,"same wires, turning left under the bus board"
 ALT_S0,53.56 19.5 110.0,mm mm deg,design,alt,"S0 XIAO: centre x y (plate frame, 12 o'clock up, y up) and direction of its IPEX4 end (deg CCW from +x). Re-searched 2026-11-10: between the sectors' antenna holes, >= 8 mm from each, coax IPEX4 -> mount -> own sector's holes. Placed in Inkscape: read_plate_svg.py"
@@ -131,3 +135,13 @@ UNI_SIZE,10 23,count,design,uni,Unified board: strips (A-J) x holes per strip (r
 UNI_PULLDOWN_OHM,10000,ohm,design,uni,"R2, pull-down on U1 1A (GPIO1 side) to GND so the strip stays dark while the ESP32 boots and GPIO1 floats (user, 2026-11-20)"
 BRANCH_STUB_X,57.0,mm,drawing,wiring,"star wiring (2026-11-24): the head's D0 / D1 branch wires end here, right of its USB end, labelled with the branch radio"
 BOX_HOLE,25.0,mm,design,stack,"cable hole in the PoE splitter's 4 in round box (no-pipe build)"
+PAGE_DECK,1,count,design,pages,"template PDF page: deck drill template. Page order and every page reference (PDF text, BUILD.md) follow these numbers: change them and rerun make_templates.py and docs/make_build_docs.py"
+PAGE_PIPE_PLATE,2,count,design,pages,"template PDF page: pipe plate"
+PAGE_SWD,3,count,design,pages,"template PDF page: SWD harness (option)"
+PAGE_ALT_PLATE,4,count,design,pages,"template PDF page: no-pipe split plate"
+PAGE_FACE,5,count,design,pages,"template PDF page: face"
+PAGE_STACK,6,count,design,pages,"template PDF page: pipe stack views"
+PAGE_WIRING,7,count,design,pages,"template PDF page: wiring diagram"
+PAGE_LED,8,count,design,pages,"template PDF page: LED ring option"
+PAGE_UNI,9,count,design,pages,"template PDF page: unified board option"
+PAGE_FORMULAS,10,count,design,pages,"template PDF page: design formulas"

@@ -2,7 +2,7 @@ kind,applies_to,text
 h1,,Hand-built mast: build guide
 p,,"Decide, gather, drill and assemble one hand-built mast from copper-clad board, acrylic and stripboard with the 1:1 templates. The scripts, the template pages in detail and the options are in [`README.md`](README.md); the antenna choice is in [`docs/ANTENNA_SELECTION.md`](../../docs/ANTENNA_SELECTION.md). The PCB build of the same mast: [`../pcb/BUILD.md`](../pcb/BUILD.md)."
 p,,Labels such as [[Pipe]] or [[No pipe]] name the options chosen under Decisions; quantities are given per option where they differ. [[All builds]] rows apply whatever you choose.
-note,,"**Firmware:** the templates are drawn for relay protocol 4 star wiring (D10 uplink TX, D0 / D1 branch RX, D7 command RX). That firmware is not written yet. See [README: Firmware and pins](README.md#firmware-and-pins-both-builds)."
+note,,"**Firmware:** the templates are drawn for relay protocol 4 star wiring (D10 uplink TX, D0 / D1 branch RX, D7 command RX). That firmware is not written yet. See [README: Firmware and pins](README.md#firmware-and-pins-both-builds). **Power and SWD (2026-12-11):** the radios run on 3V3 from the ESP32 (pin 36, through a jumper), and an optional second JST per radio ([[SWD]], page {PAGE_SWD}) lets the ESP32 flash all three in place."
 h2,,Decisions before building
 table,,options
 h3,EMT,1/2 in EMT instead of PVC
@@ -14,16 +14,17 @@ li,,"**Bonding:** bond the tube to the deck all round where it passes through: a
 li,,"**ESP32 antenna:** in a plastic cap or insulating bushing, not on the bare steel end."
 end,,
 h2,,Pages to print
-p,,From `hand_build_shield_deck_templates.pdf`; print only the pages you need.
-li,Pipe,"Pages 1 (deck), 2 (pipe plate), 4 (face, make 3), 5 (pipe stack views, older layout), 6 (star wiring)."
-li,No pipe,"Pages 1, 3 (split plate), 4, 6."
-li,LED ring,Page 7 (older layout).
-li,Unified board,Page 8 (older wiring).
-li,,"Page 9: design formulas, reference only."
+p,,"From [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.pdf); print only the pages you need, at 100% (""Actual size""), and measure both 100 mm scale bars before drilling."
+li,Pipe,"Pages {PAGE_DECK} (deck), {PAGE_PIPE_PLATE} (pipe plate), {PAGE_FACE} (face, make 3), {PAGE_STACK} (pipe stack views, older layout), {PAGE_WIRING} (star wiring)."
+li,No pipe,"Pages {PAGE_DECK}, {PAGE_ALT_PLATE} (split plate), {PAGE_FACE}, {PAGE_WIRING}."
+li,SWD,"Page {PAGE_SWD} (SWD harness: the ESP32 flashes the radios in place)."
+li,LED ring,Page {PAGE_LED} (older layout).
+li,Unified board,Page {PAGE_UNI} (older wiring).
+li,,"Page {PAGE_FORMULAS}: design formulas, reference only."
 end,,
 h2,,Bill of materials (one mast)
 table,,bom
-p,,The LED ring (page 7) and the unified board (page 8) list their own parts; see [README](README.md).
+p,,The LED ring (page {PAGE_LED}) and the unified board (page {PAGE_UNI}) list their own parts; see [README](README.md).
 h2,,Drill sizes
 p,,Holes you drill yourself. Counts are for one mast; the inch size is the nearest fractional drill at or just above the metric size. Don't use 1/4 in for the RP-SMA holes: the thread is 6.3 mm.
 table,,drills
@@ -32,8 +33,9 @@ p,,"2.5 mm wide (they fit the {TIE_HOLE} holes and the HS-100 mounts' slots). Le
 table,,zip_ties
 h2,,Steps
 step,,"Print your pages at 100% (""Actual size"", not ""Fit to page""). Measure both 100 mm scale bars (across the top and down the left side) on each drill template before you drill: a printer can scale one direction and not the other."
-step,,"**Deck:** drill copper-clad board from page 1, only the antenna jack you use in each sector ([[D15]] or [[D31]] for ducks, P or P2 for a patch), and cut it round. Or order a PCB deck ([`../pcb/BUILD.md`](../pcb/BUILD.md))."
-step,,**Plate:** lay out page 2 ([[Pipe]]) or 3 ([[No pipe]]). The layout is a suggestion: lay your own parts on the printout and check every hole against them before drilling.
-step,,**Drill** the plate and the faces (page 4); sizes and counts above. The plate's dotted antenna holes sit over the deck's when the M4 holes line up.
-step,,"**Assemble** with the wiring diagram (page 6), and for [[Pipe]] the stack views (page 5)."
+step,,"**Deck:** drill copper-clad board from page {PAGE_DECK}, only the antenna jack you use in each sector ([[D15]] or [[D31]] for ducks, P or P2 for a patch), and cut it round. Or order a PCB deck ([`../pcb/BUILD.md`](../pcb/BUILD.md))."
+step,,**Plate:** lay out page {PAGE_PIPE_PLATE} ([[Pipe]]) or {PAGE_ALT_PLATE} ([[No pipe]]). The layout is a suggestion: lay your own parts on the printout and check every hole against them before drilling.
+step,,**Drill** the plate and the faces (page {PAGE_FACE}); sizes and counts above. The plate's dotted antenna holes sit over the deck's when the M4 holes line up.
+step,,"**Assemble** with the wiring diagram (page {PAGE_WIRING}), and for [[Pipe]] the stack views (page {PAGE_STACK}). No XIAO USB while the 3V3 jumper is in."
+step,SWD,"**SWD harness** (page {PAGE_SWD}): solder each XIAO's SWD pigtail to its back pads before tying it down. Without it, flash each radio over its USB-C before it goes in; bus row C stays empty."
 end,,

@@ -6,22 +6,23 @@ Decide, gather, drill and assemble one hand-built mast from copper-clad board, a
 
 Labels such as `[Pipe]` or `[No pipe]` name the options chosen under Decisions; quantities are given per option where they differ. `[All builds]` rows apply whatever you choose.
 
-> **Firmware:** the templates are drawn for relay protocol 4 star wiring (D10 uplink TX, D0 / D1 branch RX, D7 command RX). That firmware is not written yet. See [README: Firmware and pins](README.md#firmware-and-pins-both-builds).
+> **Firmware:** the templates are drawn for relay protocol 4 star wiring (D10 uplink TX, D0 / D1 branch RX, D7 command RX). That firmware is not written yet. See [README: Firmware and pins](README.md#firmware-and-pins-both-builds). **Power and SWD (2026-12-11):** the radios run on 3V3 from the ESP32 (pin 36, through a jumper), and an optional second JST per radio (`[SWD]`, page <!--p:PAGE_SWD-->3<!--/p-->) lets the ESP32 flash all three in place.
 
 ## Decisions before building
 
 | # | Decision | Option | Label | What it changes |
 | --- | --- | --- | --- | --- |
-| 1 | Which duck spacing? | The H50327 duck <!--p:DECK_VARIANTS-->15 mm<!--/p--> in front of each face (recommended, `docs/ANTENNA_SELECTION.md`) | `[D15]` | Drill the D15 holes on the deck template (page 1); cut the deck <!--p:DECK_DIAMETER_D15-->144 mm<!--/p--> round. |
+| 1 | Which duck spacing? | The H50327 duck <!--p:DECK_VARIANTS-->15 mm<!--/p--> in front of each face (recommended, `docs/ANTENNA_SELECTION.md`) | `[D15]` | Drill the D15 holes on the deck template (page <!--p:PAGE_DECK-->1<!--/p-->); cut the deck <!--p:DECK_DIAMETER_D15-->144 mm<!--/p--> round. |
 |  |  | <!--p:DECK_VARIANTS-->31 mm<!--/p--> | `[D31]` | Drill the D31 holes; cut the deck <!--p:DECK_DIAMETER_D31-->146.3 mm<!--/p--> round. |
 | 2 | Which board is the top? | The acrylic electronics plate, above the deck on M4 spacers | - | The plate's radios sit <!--p:SPACER-->27 mm<!--/p--> above the deck, on three M4 bolts in the deck's core corners. The on-deck layout is the PCB build's. |
-| 3 | Will you use 1/2 in PVC pipe? | Yes: 1/2 in Sch 40 PVC (<!--p:PIPE_OD-->21.3 mm<!--/p--> OD), the pipe plate (page 2) and the stack views (page 5) | `[Pipe]` | PoE splitter and ESP32 hang on the pipe inside the core and go in through the deck's <!--p:PIPE_SAW-->2-1/4 in<!--/p--> centre hole. |
-|  |  | No: the split plate (page 3) | `[No pipe]` | ESP32 and bus board hang under the plate; the PoE splitter sits in its own 4 in round box. |
+| 3 | Will you use 1/2 in PVC pipe? | Yes: 1/2 in Sch 40 PVC (<!--p:PIPE_OD-->21.3 mm<!--/p--> OD), the pipe plate (page <!--p:PAGE_PIPE_PLATE-->2<!--/p-->) and the stack views (page <!--p:PAGE_STACK-->6<!--/p-->) | `[Pipe]` | PoE splitter and ESP32 hang on the pipe inside the core and go in through the deck's <!--p:PIPE_SAW-->2-1/4 in<!--/p--> centre hole. |
+|  |  | No: the split plate (page <!--p:PAGE_ALT_PLATE-->4<!--/p-->) | `[No pipe]` | ESP32 and bus board hang under the plate; the PoE splitter sits in its own 4 in round box. |
 |  |  | 1/2 in EMT (steel conduit) instead of the PVC pipe | `[EMT]` | <!--p:EMT_OD-->17.9 mm<!--/p--> OD, <!--p:EMT_ID-->15.8 mm<!--/p--> bore; same <!--p:ADAPTER_HOLE-->22.2 mm<!--/p--> hole for a set-screw or compression connector and locknut. Notes below. |
-| 4 | How will you mount it, and to what? | Your answer: ceiling junction box, wall bracket, post, or a housing | - | With `[Pipe]`: the pipe length, the adapter, nut and cap (page 5) and the enclosure top. With `[No pipe]`: the bracket and the splitter box. Nothing for this is designed in the repo yet: write down what you choose. |
+| 4 | How will you mount it, and to what? | Your answer: ceiling junction box, wall bracket, post, or a housing | - | With `[Pipe]`: the pipe length, the adapter, nut and cap (page <!--p:PAGE_STACK-->6<!--/p-->) and the enclosure top. With `[No pipe]`: the bracket and the splitter box. Nothing for this is designed in the repo yet: write down what you choose. |
 | 5 | Where are the ESP32 and the power source? | ESP32-S3-ETH and a PoE splitter (5 V USB-C out) | - | `[Pipe]`: both on the pipe. `[No pipe]`: the ESP32 under the plate, the splitter in its box. |
-| 6 | Add the options? | LED direction ring (page 7) | `[LED ring]` | A WS2812B strip ring above the deck, a second pad board, its own parts list on page 7. Wiring only: the gateway does not drive it yet. |
-|  |  | Unified power + LED board (page 8, pipe build) | `[Unified board]` | One stripboard in place of the bus board and the LED power board. Drawn only, not built; its wire list still shows the older wiring. |
+| 6 | Add the options? | LED direction ring (page <!--p:PAGE_LED-->8<!--/p-->) | `[LED ring]` | A WS2812B strip ring above the deck, a second pad board, its own parts list on page <!--p:PAGE_LED-->8<!--/p-->. Wiring only: the gateway does not drive it yet. |
+|  |  | Unified power + LED board (page <!--p:PAGE_UNI-->9<!--/p-->, pipe build) | `[Unified board]` | One stripboard in place of the bus board and the LED power board. Drawn only, not built; its wire list still shows the older wiring. |
+|  |  | SWD harness (page <!--p:PAGE_SWD-->3<!--/p-->) | `[SWD]` | A second JST per radio on its back SWD pads, 1 k / 330 R inline, to ESP32 right-header pins: the ESP32 flashes all three radios in place. Without it, flash each radio over USB-C before it goes in; bus row C stays empty. |
 
 ### 1/2 in EMT instead of PVC
 
@@ -36,11 +37,12 @@ Labels such as `[Pipe]` or `[No pipe]` name the options chosen under Decisions; 
 
 From [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.pdf); print only the pages you need, at 100% ("Actual size"), and measure both 100 mm scale bars before drilling.
 
-- `[Pipe]` Pages 1 (deck), 2 (pipe plate), 4 (face, make 3), 5 (pipe stack views, older layout), 6 (star wiring).
-- `[No pipe]` Pages 1, 3 (split plate), 4, 6.
-- `[LED ring]` Page 7 (older layout).
-- `[Unified board]` Page 8 (older wiring).
-- Page 9: design formulas, reference only.
+- `[Pipe]` Pages <!--p:PAGE_DECK-->1<!--/p--> (deck), <!--p:PAGE_PIPE_PLATE-->2<!--/p--> (pipe plate), <!--p:PAGE_FACE-->5<!--/p--> (face, make 3), <!--p:PAGE_STACK-->6<!--/p--> (pipe stack views, older layout), <!--p:PAGE_WIRING-->7<!--/p--> (star wiring).
+- `[No pipe]` Pages <!--p:PAGE_DECK-->1<!--/p-->, <!--p:PAGE_ALT_PLATE-->4<!--/p--> (split plate), <!--p:PAGE_FACE-->5<!--/p-->, <!--p:PAGE_WIRING-->7<!--/p-->.
+- `[SWD]` Page <!--p:PAGE_SWD-->3<!--/p--> (SWD harness: the ESP32 flashes the radios in place).
+- `[LED ring]` Page <!--p:PAGE_LED-->8<!--/p--> (older layout).
+- `[Unified board]` Page <!--p:PAGE_UNI-->9<!--/p--> (older wiring).
+- Page <!--p:PAGE_FORMULAS-->10<!--/p-->: design formulas, reference only.
 
 ## Bill of materials (one mast)
 
@@ -50,22 +52,27 @@ From [`hand_build_shield_deck_templates.pdf`](hand_build_shield_deck_templates.p
 | Waveshare ESP32-S3-ETH | Gateway | 1 | 1 |
 | PoE splitter, 5 V USB-C out | Power | 1 | 1 |
 | Copper-clad FR-4, <!--p:DECK_T-->1.6 mm<!--/p-->, single or double sided | Deck (<!--p:DECK_DIAMETER_D15-->144 mm<!--/p--> disc for `[D15]`, <!--p:DECK_DIAMETER_D31-->146.3 mm<!--/p--> for `[D31]`) and 3 faces (<!--p:FACE_WIDTH-->120 mm<!--/p--> x <!--p:FACE_H-->120 mm<!--/p-->) | 1 deck + 3 faces | 1 deck + 3 faces |
-| Acrylic disc, <!--p:PLATE_DIAMETER-->152 mm<!--/p--> | Electronics plate (page 2 or 3) | 1 | 1 |
+| Acrylic disc, <!--p:PLATE_DIAMETER-->152 mm<!--/p--> | Electronics plate (page <!--p:PAGE_PIPE_PLATE-->2<!--/p--> or <!--p:PAGE_ALT_PLATE-->4<!--/p-->) | 1 | 1 |
 | RP-SMA female bulkhead | Deck jacks, one per sector | 3 | 3 |
 | IPEX4 (MHF4) to RP-SMA bulkhead pigtail | Radio to its deck jack | 3 | 3 |
 | Antenna: H50327 duck (RP-SMA) or a patch | One per sector | 3 | 3 |
-| Pad board, 4x4 (MBSS) | Bus: 5V, GND, CMD rows | 1 | 1 |
-| Inline 4-pin JST pair, about 90 mm tails each side | One per radio (pin 3 used on the head only) | 3 | 3 |
-| Hook-up wire, 24-26 AWG: red, black, yellow, green | Tails, bus feed; 2 yellow branch wires S1 / S2 D10 to head D0 / D1, soldered direct | 1 set | 1 set |
+| Pad board, 4x4 (MBSS) | Bus: CMD, GND, SWCLK (`[SWD]`), 3V3 rows | 1 | 1 |
+| Inline 4-pin JST pair, about 90 mm tails each side | Data: one per radio (pin 3: head to ESP32 RX; S1 / S2 to head D0 / D1) | 3 | 3 |
+| Inline 4-pin JST pair, about 90 mm tails each side `[SWD]` | SWD: one per radio (page <!--p:PAGE_SWD-->3<!--/p-->) | 3 | 3 |
+| Resistor, 1 k, 1/4 W `[SWD]` | Inline in each SWD RED (nRESET) at the ESP32 end (page <!--p:PAGE_SWD-->3<!--/p-->) | 3 | 3 |
+| Resistor, 330 R, 1/4 W `[SWD]` | Inline in each SWD YELLOW (SWDIO) at the ESP32 end (page <!--p:PAGE_SWD-->3<!--/p-->) | 3 | 3 |
+| 2-pin 0.1 in header + jumper shunt | 3V3 jumper: ESP32 pin 36 to the bus 3V3 row (page <!--p:PAGE_WIRING-->7<!--/p-->) | 1 | 1 |
+| Heat-shrink tube `[SWD]` | Over the inline resistors | 1 length | 1 length |
+| Hook-up wire, 24-26 AWG: red, black, yellow, green | Tails, bus feed, SWD wires to the ESP32 (`[SWD]`); 2 short yellow branch wires: JST S1 / S2 far half pin 3 to head D0 / D1 | 1 set | 1 set |
 | M4 bolt + <!--p:SPACER-->27 mm<!--/p--> spacer + washer, M4 nut in the core corner | Plate to deck | 3 | 3 |
 | M3 x 8 bolt + nut | Bus board to the plate | 1 (0 if the bus goes on the pipe) | 1 |
 | 1/2 in HS-100 adhesive tie mount | Coax strain relief | 3 | 3 |
 | Zip ties, 2.5 mm | Mounting parts | see Zip ties | see Zip ties |
-| 1/2 in PVC pipe, male adapter, nut, cap (page 5) | Pipe mount | 1 set | - |
+| 1/2 in PVC pipe, male adapter, nut, cap (page <!--p:PAGE_STACK-->6<!--/p-->) | Pipe mount | 1 set | - |
 | 4 in round electrical box | PoE splitter | - | 1 |
 | Copper tape, Kapton tape | Face seams, insulation | 1 roll each | 1 roll each |
 
-The LED ring (page 7) and the unified board (page 8) list their own parts; see [README](README.md).
+The LED ring (page <!--p:PAGE_LED-->8<!--/p-->) and the unified board (page <!--p:PAGE_UNI-->9<!--/p-->) list their own parts; see [README](README.md).
 
 ## Drill sizes
 
@@ -83,8 +90,8 @@ Holes you drill yourself. Counts are for one mast; the inch size is the nearest 
 | <!--p:HOLE_M4-->4.8 mm<!--/p--> | 3/16" | Deck: M4 bolts in the core corners (plate spacers) | 3 | 3 |
 | <!--p:COLLAR_HOLE-->3.4 mm<!--/p--> | 9/64" | Deck: M3 registration to the collar (optional, as the PCB deck) | 0 or 3 | 0 or 3 |
 | <!--p:BOX_HOLE-->25 mm<!--/p--> | 1" | PoE splitter's 4 in round box | - | 1 |
-| <!--p:DIPOLE_HOLE-->6.5 mm<!--/p--> | 17/64" | Face: RP-SMA bulkhead at the face centre (only for a face antenna: dipole or printed fin; page 4) | 0 or 1 per face | 0 or 1 per face |
-| <!--p:HOLE_RPSMA-->6.5 mm<!--/p--> | 17/64" | Plate: antenna holes (dotted on pages 2-3, reference only) | 0 (up to 9) | 0 (up to 9) |
+| <!--p:DIPOLE_HOLE-->6.5 mm<!--/p--> | 17/64" | Face: RP-SMA bulkhead at the face centre (only for a face antenna: dipole or printed fin; page <!--p:PAGE_FACE-->5<!--/p-->) | 0 or 1 per face | 0 or 1 per face |
+| <!--p:HOLE_RPSMA-->6.5 mm<!--/p--> | 17/64" | Plate: antenna holes (dotted on pages <!--p:PAGE_PIPE_PLATE-->2<!--/p--> and <!--p:PAGE_ALT_PLATE-->4<!--/p-->, reference only) | 0 (up to 9) | 0 (up to 9) |
 
 ## Zip ties
 
@@ -102,7 +109,8 @@ Holes you drill yourself. Counts are for one mast; the inch size is the nearest 
 ## Steps
 
 1. Print your pages at 100% ("Actual size", not "Fit to page"). Measure both 100 mm scale bars (across the top and down the left side) on each drill template before you drill: a printer can scale one direction and not the other.
-1. **Deck:** drill copper-clad board from page 1, only the antenna jack you use in each sector (`[D15]` or `[D31]` for ducks, P or P2 for a patch), and cut it round. Or order a PCB deck ([`../pcb/BUILD.md`](../pcb/BUILD.md)).
-1. **Plate:** lay out page 2 (`[Pipe]`) or 3 (`[No pipe]`). The layout is a suggestion: lay your own parts on the printout and check every hole against them before drilling.
-1. **Drill** the plate and the faces (page 4); sizes and counts above. The plate's dotted antenna holes sit over the deck's when the M4 holes line up.
-1. **Assemble** with the wiring diagram (page 6), and for `[Pipe]` the stack views (page 5).
+1. **Deck:** drill copper-clad board from page <!--p:PAGE_DECK-->1<!--/p-->, only the antenna jack you use in each sector (`[D15]` or `[D31]` for ducks, P or P2 for a patch), and cut it round. Or order a PCB deck ([`../pcb/BUILD.md`](../pcb/BUILD.md)).
+1. **Plate:** lay out page <!--p:PAGE_PIPE_PLATE-->2<!--/p--> (`[Pipe]`) or <!--p:PAGE_ALT_PLATE-->4<!--/p--> (`[No pipe]`). The layout is a suggestion: lay your own parts on the printout and check every hole against them before drilling.
+1. **Drill** the plate and the faces (page <!--p:PAGE_FACE-->5<!--/p-->); sizes and counts above. The plate's dotted antenna holes sit over the deck's when the M4 holes line up.
+1. **Assemble** with the wiring diagram (page <!--p:PAGE_WIRING-->7<!--/p-->), and for `[Pipe]` the stack views (page <!--p:PAGE_STACK-->6<!--/p-->). No XIAO USB while the 3V3 jumper is in.
+1. `[SWD]` **SWD harness** (page <!--p:PAGE_SWD-->3<!--/p-->): solder each XIAO's SWD pigtail to its back pads before tying it down. Without it, flash each radio over its USB-C before it goes in; bus row C stays empty.

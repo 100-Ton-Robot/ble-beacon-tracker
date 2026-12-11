@@ -1,7 +1,7 @@
 """Electronics plates as Inkscape SVGs for laying out by hand, drawn from parameters.csv:
 
-  plate_layout.svg       alt split plate (page 2): S0, S1, S2, ESP32 and bus board each move on their own
-  pipe_plate_layout.svg  pipe plate (page 3): move S0 and the bus board; S1 / S2 are clones of S0 turned 120 deg
+  plate_layout.svg       alt split plate (no-pipe plate page): S0, S1, S2, ESP32 and bus board each move on their own
+  pipe_plate_layout.svg  pipe plate (pipe plate page): move S0 and the bus board; S1 / S2 are clones of S0 turned 120 deg
 
 Each part is one group (its own layer) holding its outline and the holes it needs, so dragging / rotating the group
 moves its holes with it. Tie holes and the bus M3 hole are sub-groups: enter the group (double-click) and drag them
@@ -147,7 +147,7 @@ def m4_and_antennas():
 
 def deck_jacks(centre):
     b = ""
-    if centre == "alt":                       # the deck's centre hole and M3 collar bolts (page 1)
+    if centre == "alt":                       # the deck's centre hole and M3 collar bolts (deck page)
         for d, x, y, lab in t.deck_refs():
             b += f'<circle cx="{x:.2f}" cy="{-y:.2f}" r="{d / 2:.2f}" {REF}/>' + text(x, -y + 0.8, lab, 2, "#999")
     else:
