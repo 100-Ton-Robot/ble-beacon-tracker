@@ -6,6 +6,14 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker: simulator and sample site (2026-12-25)
+
+- Added: `tracker/` with the site file (`docs/site_file.md`), the recording format (`docs/recording_format.md`),
+  a simulator of the mast and ESPHome proxies, and a made-up sample site with a 90 s run and its ground truth.
+- Changed, before any code used them: the tracker requirements and the heat map draft solve named areas (the
+  ground, each floor) 1 m above their floor, in place of height layers; `layers` and a table's `z` became
+  `areas` and `area`.
+
 ### Mast PCB logo and QR code (2026-12-04)
 
 - Added: the carrier board's logo and repo QR code on the mast PCBs: face outside (logo + QR code), end plate outside

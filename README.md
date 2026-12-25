@@ -22,6 +22,8 @@ Passive RSSI only: it works with any beacon, with no pairing and no Channel Soun
 | [`docs/module_radio/`](docs/module_radio/README.md) | Design notes for a later radio board: a bare nRF54L15 module (U.FL) in place of the XIAO, how to program it, and the gateway flashing the radios over SWD. Not built yet. |
 | [`docs/tracker_requirements.md`](docs/tracker_requirements.md) | Requirements for the Home Assistant tracker app (not built yet). |
 | [`docs/heatmap_format.md`](docs/heatmap_format.md) | The heat map messages the tracker app sends: every field, a worked example and a sample decoder (draft). |
+| [`docs/site_file.md`](docs/site_file.md), [`docs/recording_format.md`](docs/recording_format.md) | The tracker app's site file and recordings. |
+| [`tracker/`](tracker/README.md) | The tracker app's folder: so far a simulator and made-up sample data. |
 | [`experiments/`](experiments/kicad_deck/README.md) | Side experiments (the deck redone in KiCad). |
 
 ## Printables
@@ -63,7 +65,7 @@ Work in progress:
   [Firmware and pins](builds/hand/README.md#firmware-and-pins-both-builds)). That firmware isn't written yet.
 - The gateway (protocol 3, needs scanner firmware 0.5.0 or later) passes its boot self-test on
   a board, but hasn't received scanner data on real wiring yet.
-- The Home Assistant tracker isn't written yet.
+- The Home Assistant tracker isn't written yet; its simulator and sample data are in `tracker/`.
 
 ## Bugs and contributions
 

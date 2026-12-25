@@ -1,0 +1,50 @@
+# The truth of the sample run: a made-up household. The app is never given this file.
+version: 1
+site: site.yaml
+duration: 90
+radio: {path_loss_n: 2.2, fading_db: 5, room_db: 3, shadow_db: 4, sensitivity_dbm: -95, miss_mast: 0.1, miss_proxy: 0.5}
+slabs:   # floors between storeys, height in metres above zero
+  - {height: 3.4, loss_db: 12, outline: [[0, 0], [12, 0], [12, 9], [0, 9]]}
+devices:
+  # Still
+  - {name: tag_kitchen, kind: ibeacon,   tx_1m: -59, interval: 1.0, path: [{x: 2.0, y: 7.0, area: floor1}]}
+  - {name: tag_upstairs, kind: eddystone, tx_1m: -62, interval: 1.0, path: [{x: 3.0, y: 2.0, area: floor2}]}
+  - {name: sensor_shed, kind: named,     tx_1m: -63, interval: 2.0, path: [{x: 16.5, y: 5.0, area: ground}]}
+  - {name: speaker, kind: named, address: public, tx_1m: -57, interval: 0.8,
+     path: [{x: 9.0, y: 7.5, area: floor1}]}
+  # Walking
+  - name: tag_walker
+    kind: ibeacon
+    tx_1m: -59
+    interval: 0.3
+    path:
+      - {x: 2.0,  y: 2.0, area: floor1, wait: 5}
+      - {x: 2.0,  y: 7.0, area: floor1}
+      - {x: 10.0, y: 7.0, area: floor1, wait: 5}
+      - {x: 10.0, y: 5.0, area: floor1}
+  - name: phone_stairs     # up the stairs and back; no name, no 1 m power, changes address
+    kind: silent
+    address: rotating
+    rotate_s: 40
+    tx_1m: -61
+    interval: 0.3
+    speed: 0.9
+    path:
+      - {x: 5.0,  y: 2.0, area: floor1, wait: 8}
+      - {x: 9.0,  y: 1.0, area: floor1}
+      - {x: 11.5, y: 3.0, area: floor2}
+      - {x: 6.0,  y: 6.0, area: floor2, wait: 10}
+      - {x: 11.5, y: 3.0, area: floor2}
+      - {x: 9.0,  y: 1.0, area: floor1}
+  - name: watch_yard       # round the yard; changes address
+    kind: silent
+    address: rotating
+    rotate_s: 55
+    tx_1m: -64
+    interval: 0.5
+    speed: 1.4
+    path:
+      - {x: -2.0, y: -1.0, area: ground}
+      - {x: 14.0, y: -1.0, area: ground, wait: 4}
+      - {x: 14.0, y: 10.5, area: ground}
+      - {x: -2.0, y: 10.5, area: ground}
