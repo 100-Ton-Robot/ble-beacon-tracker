@@ -12,6 +12,7 @@ For one device, a heat map says how probable it is that the device is in each ce
 - [Heat map message](#heat-map-message)
 - [Gone message](#gone-message)
 - [Grid message](#grid-message)
+- [Size and scale](#size-and-scale)
 - [Coordinates](#coordinates)
 - [Reading a cell](#reading-a-cell)
 - [When messages are sent](#when-messages-are-sent)
@@ -75,9 +76,9 @@ A real message made from made-up values, on a chart that runs from -1 to 1 with 
 | Field | Type | Required | Values | Meaning |
 | --- | --- | --- | --- | --- |
 | `start` | `[x, y]` | yes | your coordinates | Centre of the first cell of the box. |
-| `step` | `[dx, dy]` | yes | neither is 0 | To the next column and the next row. |
+| `step` | `[dx, dy]` | yes | neither is 0 | To the next column and the next row. It can differ from one message to the next. |
 | `size` | `[width, height]` | yes | whole numbers, 1 or more | The box, in cells. |
-| `grid_cells` | integer | yes | `width x height` or more | Cells in the whole grid, inside and outside the box. |
+| `grid_cells` | integer | yes | `width x height` or more | Cells in the whole area **at this message's step**, inside and outside the box. |
 | `peak` | number | yes | above 0, up to 1 | Probability of the most likely cell. |
 | `cells` | string | yes | base64 | Exactly `width x height` bytes, each 0 to 255. |
 | `outside_cell` | number | yes | above 0 | Probability of each cell outside the box. |
@@ -117,8 +118,19 @@ The whole area the app solves over. Only needed to draw it: a heat map message c
 | --- | --- | --- | --- |
 | `v` | integer | yes | `1` |
 | `start` | `[x, y]` | yes | Centre of the grid's first cell, in your coordinates. |
-| `step` | `[dx, dy]` | yes | The same as in heat map messages. |
+| `step` | `[dx, dy]` | yes | The finest step. Heat map messages use this or a whole multiple of it. |
 | `size` | `[columns, rows]` | yes | The whole grid. |
+
+## Size and scale
+
+Nothing about the array is fixed. `size` gives its width and height, and `step` gives the size of a cell,
+both for that message alone.
+
+- A sharp fix is a small box of fine cells.
+- A vague one would be a large box, so the app merges cells (2 x 2, 3 x 3 and so on) until the box is within a
+  limit, 1024 cells by default. `step` grows to match, and `start` is the centre of the first merged cell.
+- `peak`, `outside_cell` and `grid_cells` all refer to the merged cells. The lookup and the score below work
+  unchanged, and scores from messages at different scales can be added.
 
 ## Coordinates
 
@@ -152,7 +164,7 @@ The numbers are byte positions in `cells`. The `*` marks the centre of cell 0, n
 - Outside the box: `outside_cell`.
 
 The box holds 99 % of the probability. The rest is shared evenly over the other cells, so nothing is ever
-zero. A vague reading gives a large box, up to the whole grid.
+zero. A vague reading gives a large box, which is sent with [bigger cells](#size-and-scale).
 
 ### Worked example
 
