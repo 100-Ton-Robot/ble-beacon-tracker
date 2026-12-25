@@ -8,6 +8,19 @@ ESPHome scanners, or with both.
 
 It is for anyone who wants to run it, and it must run with no hardware at all, on the sample data.
 
+## What the output is for
+
+A tracker reads the heat maps and uses its other inputs (cameras and the like) to work out which signal
+belongs to which person or thing. The first one is
+[`svg-data-tracker`](https://github.com/AaronPortCarlson/svg-data-tracker). The picture in this app is for
+checking the output.
+
+- This app says where each address probably is. It knows nothing about cameras or people.
+- The tracker does the association: for a track and an address, it looks up how probable the heat map says
+  the track's position is, and adds that up over time. A device that moves with a person scores higher and
+  higher. A still device matches whatever is near it, so movement is what tells them apart.
+- How the tracker associates is written in the tracker's own requirements, not here.
+
 ## Terms
 
 - **Radio**: one thing at a fixed place that hears adverts. A *mast* has three sectors facing 120
@@ -133,8 +146,9 @@ and a loose prior on `o` with centre `o0` and spread `t`:
 - A radio that is online and did **not** hear the device counts too: it makes cells near that radio less
   likely. The term is the chance of the signal falling below what the radio can hear.
 - Between mast sectors `o` cancels, so the mast's direction does not depend on the device's strength.
-- **Over time**, the previous heat map is spread by how far someone could have walked since, then
-  multiplied by the new one.
+- **Two heat maps come out.** The *window* map uses one time window's readings alone. A tracker adds these
+  up, so the same evidence is never counted twice. The *smoothed* map is for viewing: the previous one is
+  spread by how far someone could have walked since, then multiplied by the new window map.
 - Cells can be limited to the site's outline.
 
 **Reading it.** The peak is the best guess. The area holding 50 % and 90 % of the probability says how
@@ -147,30 +161,36 @@ too confident.
 
 ## Output
 
-The heat map is what the app is for. It is drawn in the app (click a device in the table) over the SVG map,
-or a plain grid, and sent over MQTT for other things to draw. Devices are chosen in config or by an MQTT
-command, because a grid for every device in range would swamp the broker.
-
-Over MQTT, under a configurable prefix (default `ble-tracker`).
+MQTT only, under a configurable prefix (default `ble-tracker`).
 
 | Topic | Retained | Stage | Content |
 | --- | --- | --- | --- |
 | `status` | yes | 1 | online, version, radios heard |
 | `devices` | no | 1 | once a second: each device and its RSSI per radio |
-| `tracks` | no | 3 | once a second: address, name, peak x and y in metres, 50 % and 90 % radius, radios used, time; plus map and latitude / longitude when the site has them |
-| `heatmap/<ADDR>` | no | 3 | the grid, for chosen devices only: origin, cell size, size, probabilities, time |
+| `grid` | yes | 3 | the site's grid: origin, cell size, size, and how it maps to the SVG map and to latitude / longitude |
+| `heatmap/<ADDR>` | no | 3 | **every device, every window**: time window, window map, radios used; zone probabilities when the map has zones |
+| `tracks` | no | 3 | once a second: address, name, peak of the smoothed map, 50 % and 90 % radius, radios used, time |
 
-No Home Assistant entity is made for any device.
+- **Kept small:** a coarse grid (cell size configurable), and only the cells holding nearly all the
+  probability (share configurable).
+- **Zones:** for a map with zones, the probability of each, such as 70 % `alley`, 20 % `garage`.
+- **Time:** each map says which span of time it describes, so the tracker can line it up with cameras,
+  allowing for their delay.
+- **Same map:** the tracker and this app must use the same coordinates. `grid` states them.
+- The app draws the smoothed map over the SVG map, or a plain grid, when you click a device in the table.
+- No Home Assistant entity is made for any device.
 
 ## Not in scope
 
 - A radar view or a view of every device at once.
-- Feeding a camera tracker or other system. That can be a later translator from `tracks`.
+- Deciding who or what a signal belongs to. That is the tracker's job.
 - Linking changing addresses, connecting to devices, or active scanning.
 - A CSV log. Recordings cover it.
 
 ## To settle during design
 
 - The add-on's layout in this repo (Home Assistant needs `repository.yaml` at the top level).
-- How the app copes with a busy site: proxies send a message for every advert.
+- How the app copes with a busy site: proxies send a message for every advert, and every device gets a
+  map.
+- Window length, cell size, and the message format of `heatmap/<ADDR>`, agreed with the tracker.
 - Whether a mast's sector angles need their own lookup table or a fitted antenna pattern is enough.
