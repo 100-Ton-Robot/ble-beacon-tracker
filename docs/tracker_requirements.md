@@ -210,7 +210,7 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 
 - **Kept small:** a coarse grid (cell size configurable), and only the cells holding nearly all the
   probability (share configurable).
-- **Zones:** for a map with zones, the probability of each, such as 70 % `alley`, 20 % `garage`.
+- **Zones:** for a map with zones, the probability of each, such as 70 % `zone_a`, 20 % `zone_b`.
 - **Time:** each map says which span of time it describes, so the tracker can line it up with cameras,
   allowing for their delay.
 - **Same map:** the tracker and this app must use the same coordinates. `grid` states them.
