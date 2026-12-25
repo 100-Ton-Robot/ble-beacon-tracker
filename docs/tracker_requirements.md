@@ -21,6 +21,25 @@ checking the output.
   higher. A still device matches whatever is near it, so movement is what tells them apart.
 - How the tracker associates is written in the tracker's own requirements, not here.
 
+## Easy to use: the minimum
+
+Someone else must be able to use this without much work. With one mast, a broker and **no site file, no
+map and no calibration**, the app gives for every device:
+
+- a **bearing** from the mast, with how sure it is
+- **signal strength**
+
+Both show in the live table and go out over MQTT from stage 1.
+
+- The mast is found from its MQTT topics. The only setting is the broker, taken from Home Assistant when
+  it has one.
+- Bearing is in degrees from sector 0, or from north once the mast's heading is given.
+- It uses a built-in antenna pattern for this repo's mast, taken from the RF model (`rf_model/`). That is
+  simulated, not measured, and calibration replaces it.
+
+Each thing added after that improves the result and is optional: the mast's heading, proxies, a site file,
+a map, calibration.
+
 ## Terms
 
 - **Radio**: one thing at a fixed place that hears adverts. A *mast* has three sectors facing 120
@@ -34,7 +53,7 @@ checking the output.
 
 | Stage | What you get |
 | --- | --- |
-| 1 | Both inputs, live table, recording, simulator and sample data |
+| 1 | Both inputs, bearing and signal strength from a mast, live table, recording, simulator and sample data |
 | 2 | Site file and calibration |
 | 3 | Heat maps, and the positions read from them |
 
@@ -62,7 +81,8 @@ Both come from the MQTT broker. Neither needs a change to what is published toda
 
 A web page inside Home Assistant (ingress).
 
-- One row per device: address, name, RSSI from each radio and sector, strongest radio, last heard.
+- One row per device: address, name, bearing from each mast, RSSI from each radio and sector, strongest
+  radio, last heard.
 - Sort by any column; filter by address or name.
 - A header shows each radio as online or offline, with its message rate.
 - A device leaves the table after `expire_seconds` without being heard (default 60).
@@ -166,7 +186,7 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 | Topic | Retained | Stage | Content |
 | --- | --- | --- | --- |
 | `status` | yes | 1 | online, version, radios heard |
-| `devices` | no | 1 | once a second: each device and its RSSI per radio |
+| `devices` | no | 1 | once a second: each device, its RSSI per radio and sector, and for each mast that hears it the bearing and its uncertainty |
 | `grid` | yes | 3 | the site's grid: origin, cell size, size, and how it maps to the SVG map and to latitude / longitude |
 | `heatmap/<ADDR>` | no | 3 | **every device, every window**: time window, window map, radios used; zone probabilities when the map has zones |
 | `tracks` | no | 3 | once a second: address, name, peak of the smoothed map, 50 % and 90 % radius, radios used, time |
