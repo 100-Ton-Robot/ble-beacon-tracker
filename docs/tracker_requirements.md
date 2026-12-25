@@ -48,8 +48,14 @@ Optional, and free for anyone who already has ESPHome Bluetooth proxies.
   installs it. It publishes what the proxy hears to MQTT, and `bluetooth_proxy` keeps working.
 - The app finds each proxy from its topic. No app setting is needed, and it appears in the table at once.
 - A proxy adds to a device's heat map once its position is in the site file or on the map.
-- The docs warn that scanning and publishing load a single-core board (ESP32-C3) on Wi-Fi, which can make
-  it reboot, and give the settings that avoid it.
+- **Single-core boards on Wi-Fi** (ESP32-C3) can reboot every few minutes: from ESPHome 2026.8, a
+  Wi-Fi scan for a better access point running beside the BLE scan can trip the watchdog. The package
+  includes the fix:
+  - `post_connect_roaming: false`, so there are no Wi-Fi scans after connecting
+  - BLE scanning starts a few seconds after Wi-Fi connects and stops when it drops, so it never runs
+    during a Wi-Fi scan
+  - `power_save_mode: none`, so the radio stays awake
+- Boards on Ethernet need none of this and get a variant with no `wifi:` settings.
 
 ## Terms
 
