@@ -204,16 +204,12 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 | --- | --- | --- | --- |
 | `status` | yes | 1 | online, version, radios heard |
 | `devices` | no | 1 | once a second: each device, its RSSI per radio and sector, and for each mast that hears it the bearing and its uncertainty |
-| `grid` | yes | 3 | the site's grid: origin, cell size, size, and how it maps to the SVG map and to latitude / longitude |
-| `heatmap/<ADDR>` | no | 3 | **every device, every window**: time window, window map, radios used; zone probabilities when the map has zones |
+| `grid` | yes | 3 | the whole grid's start, step and size, for drawing it |
+| `heatmap/<ADDR>` | no | 3 | **every device**, when its window map changes: see [`heatmap_format.md`](heatmap_format.md) |
 | `tracks` | no | 3 | once a second: address, name, peak of the smoothed map, 50 % and 90 % radius, radios used, time |
 
-- **Kept small:** a coarse grid (cell size configurable), and only the cells holding nearly all the
-  probability (share configurable).
-- **Zones:** for a map with zones, the probability of each, such as 70 % `zone_a`, 20 % `zone_b`.
-- **Time:** each map says which span of time it describes, so the tracker can line it up with cameras,
-  allowing for their delay.
-- **Same map:** the tracker and this app must use the same coordinates. `grid` states them.
+- **In your coordinates:** each message gives its own starting point and step.
+- **Kept small:** only a box around the likely area, sent only when the map changes enough.
 - The app draws the smoothed map over the SVG map, or a plain grid, when you click a device in the table.
 - No Home Assistant entity is made for any device.
 
@@ -229,5 +225,6 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 - The add-on's layout in this repo (Home Assistant needs `repository.yaml` at the top level).
 - How the app copes with a busy site: proxies send a message for every advert, and every device gets a
   map.
-- Window length, cell size, and the message format of `heatmap/<ADDR>`, agreed with the tracker.
+- Cell size, and a cap on the number of cells for a large site.
+- The change threshold, from the simulator and then real recordings.
 - Whether a mast's sector angles need their own lookup table or a fitted antenna pattern is enough.
