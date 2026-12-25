@@ -13,7 +13,7 @@ For one device, a heat map says how probable it is that the device is in each ce
 - [Gone message](#gone-message)
 - [Grid message](#grid-message)
 - [Size and scale](#size-and-scale)
-- [Height](#height)
+- [Areas](#areas)
 - [Coordinates](#coordinates)
 - [Reading a cell](#reading-a-cell)
 - [When messages are sent](#when-messages-are-sent)
@@ -35,7 +35,7 @@ A reader tells a gone message from a heat map by `gone`, and ignores fields it d
 ## Example
 
 A real message made from made-up values, on a chart that runs from -1 to 1 with y pointing up. Two proxies
-heard the device, which leaves two likely spots. The site has two floors, so there are two layers:
+heard the device, which leaves two likely spots. The site has two floors, so there are two areas:
 
 ```json
 {
@@ -46,13 +46,13 @@ heard the device, which leaves two likely spots. The site has two floors, so the
  "random": null,
  "calibrated": false,
  "step": [0.04, -0.05],
- "layers": [0.9, 3.8],
+ "areas": ["floor1", "floor2"],
  "grid_cells": 4000,
  "peak": 0.075341,
  "outside_cell": 5.8e-07,
  "tables": [
-  {"z": 0.9, "start": [-0.34, 0.475], "size": [7, 7], "cells": "AAEDBQMBAAEJHCkcCQEEIGmbaSAEBzWs/6w1BwUme7d7JgUCDCc6JwwCAAIFCAUCAA=="},
-  {"z": 3.8, "start": [0.38, -0.125], "size": [7, 7], "cells": "AAECAwIBAAEGFB0UBgEDFkltSRYDBSV4snglBQQaVoBWGgQBCBsoGwgBAAEEBgQBAA=="}
+  {"area": "floor1", "start": [-0.34, 0.475], "size": [7, 7], "cells": "AAEDBQMBAAEJHCkcCQEEIGmbaSAEBzWs/6w1BwUme7d7JgUCDCc6JwwCAAIFCAUCAA=="},
+  {"area": "floor2", "start": [0.38, -0.125], "size": [7, 7], "cells": "AAECAwIBAAEGFB0UBgEDFkltSRYDBSV4snglBQQaVoBWGgQBCBsoGwgBAAEEBgQBAA=="}
  ],
  "radios": {"proxy_a": -67, "proxy_b": -74},
  "silent": ["proxy_c"],
@@ -80,19 +80,19 @@ heard the device, which leaves two likely spots. The site has two floors, so the
 | Field | Type | Required | Values | Meaning |
 | --- | --- | --- | --- | --- |
 | `step` | `[dx, dy]` | yes | neither is 0 | To the next column and the next row. Shared by all tables; it can differ from one message to the next. |
-| `layers` | array of numbers | yes | 1 or more, rising | Heights solved, in your z units, up positive. A flat site has one. |
-| `grid_cells` | integer | yes | cells in the tables, or more | Cells in the whole area **at this message's step**, all layers together, inside and outside the tables. |
+| `areas` | array of strings | yes | 1 or more | The areas solved, by their names in the site file. |
+| `grid_cells` | integer | yes | cells in the tables, or more | Cells in the whole area **at this message's step**, all areas together, inside and outside the tables. |
 | `peak` | number | yes | above 0, up to 1 | Probability of the most likely cell in any table. Scales every table. |
 | `outside_cell` | number | yes | above 0 | Probability of each cell outside all the tables. |
 | `tables` | array of [tables](#table) | yes | 1 or more | The likely areas, most probable first. A list even when there is one. |
 
 ### Table
 
-One flat rectangle of cells, in one layer, around one likely area. Tables in the same layer don't overlap.
+One flat rectangle of cells, in one area, around one likely place. Tables in the same area don't overlap.
 
 | Field | Type | Required | Values | Meaning |
 | --- | --- | --- | --- | --- |
-| `z` | number | yes | one of `layers` | The layer this table is in. |
+| `area` | string | yes | one of `areas` | The area this table is in. |
 | `start` | `[x, y]` | yes | your coordinates | Centre of the table's first cell. |
 | `size` | `[width, height]` | yes | whole numbers, 1 or more | The table, in cells. |
 | `cells` | string | yes | base64 | Exactly `width x height` bytes, each 0 to 255. |
@@ -125,7 +125,7 @@ The device has not been heard for 10 s (a setting). Drop its map.
 The whole area the app solves over. Only needed to draw it: a heat map message can be read without it.
 
 ```json
-{"v": 1, "start": [-0.98, 0.975], "step": [0.04, -0.05], "size": [50, 40], "layers": [0.9, 3.8]}
+{"v": 1, "start": [-0.98, 0.975], "step": [0.04, -0.05], "size": [50, 40], "areas": ["floor1", "floor2"]}
 ```
 
 | Field | Type | Required | Meaning |
@@ -133,8 +133,8 @@ The whole area the app solves over. Only needed to draw it: a heat map message c
 | `v` | integer | yes | `1` |
 | `start` | `[x, y]` | yes | Centre of the grid's first cell, in your coordinates. |
 | `step` | `[dx, dy]` | yes | The finest step. Heat map messages use this or a whole multiple of it. |
-| `size` | `[columns, rows]` | yes | The whole grid, one layer. |
-| `layers` | array of numbers | yes | All heights solved. |
+| `size` | `[columns, rows]` | yes | The whole grid, the same for every area. |
+| `areas` | array of strings | yes | All areas solved. |
 
 ## Size and scale
 
@@ -149,13 +149,13 @@ Nothing about the arrays is fixed. A message has as many tables as there are lik
 - `peak`, `outside_cell` and `grid_cells` all refer to the merged cells. The lookup and the score below work
   unchanged, and scores from messages at different scales can be added.
 
-## Height
+## Areas
 
-A layer is a height the app solves at, such as 1 m above each floor. Layers need not be evenly spaced, and
-they are listed in `layers` so a reader can pick the nearest one to a known height.
+An area is a place a device can be, such as the ground or one floor. The app solves each 1 m above its floor
+(a setting), so a message carries no heights. Areas are named in the [site file](site_file.md).
 
-Each table is a slice of one layer. A likely area that reaches two layers has a table in each. All tables share
-`peak`, so their values compare directly.
+Each table is in one area. A likely place that could be on either of two floors has a table in each. All tables
+share `peak`, so their values compare directly. A cell outside an area's outline has `outside_cell`.
 
 ## Coordinates
 
@@ -198,9 +198,9 @@ zero.
 
 ### Worked example
 
-Where does the [example](#example) put the point `(0.5, -0.28)` at height `3.8`?
+Where does the [example](#example) put the point `(0.5, -0.28)` in `floor2`?
 
-1. Height 3.8 is a layer, and the point falls in that layer's `tables[1]`, which starts at `(0.38, -0.125)` and is 7 x 7 cells.
+1. The point falls in `floor2`'s table, `tables[1]`, which starts at `(0.38, -0.125)` and is 7 x 7 cells.
 2. Column: `(0.5 - 0.38) / 0.04` = 3.00, nearest whole number **3**.
 3. Row: `(-0.28 - -0.125) / -0.05` = 3.10, nearest whole number **3**.
 4. Take byte `3 * 7 + 3` = 24. It is **178**.
@@ -219,13 +219,12 @@ That table's 49 bytes, decoded, row by row:
   0   1   4   6   4   1   0
 ```
 
-### When the height is not known
+### When the area is not known
 
-A tracker with cameras can usually work the height out: the ground height where the camera places the
-subject, plus about 1 m for something carried. That is the subject's height, not the camera's.
+A tracker with cameras can usually work the area out from where the camera places the subject.
 
-When there is no height, add up the probability of that `(x, y)` over every layer, then score it
-as `log(sum * grid_cells / number of layers)`.
+When it can't, add up the probability of that `(x, y)` over every area, then score it as
+`log(sum * grid_cells / number of areas)`.
 
 ## When messages are sent
 
@@ -250,7 +249,7 @@ For each window, look up the cell where the track is and add
 
     log(probability of that cell * grid_cells)
 
-(or, without a height, the form under [When the height is not known](#when-the-height-is-not-known))
+(or, without an area, the form under [When the area is not known](#when-the-area-is-not-known))
 
 to the score for that track and address. Above zero is better than chance. A device that moves with a track
 keeps gaining; one that sits still gains for anything near it, so movement is what separates them.

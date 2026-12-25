@@ -91,7 +91,8 @@ Both come from the MQTT broker. Neither needs a change to what is published toda
 - A proxy publishes one message per advert, using ESPHome's `ble_scanner` text sensor and
   `mqtt.publish`, from the package above. Both topic patterns are configurable.
 - Proxies send no power at 1 m and no address type, so their range estimates lean on calibration.
-- **Time** is when the message reaches the app. Retained messages are ignored.
+- **Time** is when the message reaches the app. Retained readings are ignored. The mast's `online` topics are
+  retained, and those are used.
 - A badly formed message is counted and dropped, never fatal.
 
 ## Live table (stage 1)
@@ -126,12 +127,18 @@ Simulated accuracy shows that the code works, not what a real site will get. The
 
 ## Site (stage 2)
 
-One YAML file, with everything in metres:
+One YAML file, described field by field in [`site_file.md`](site_file.md). The simulator uses it from stage 1.
 
-- each radio: its MQTT name, type (mast or proxy), x, y, z, and for a mast its heading
-- the layers: the heights to solve at (default one). The origin's altitude is optional, to give altitudes out
+- each radio: its MQTT name, type (mast or proxy), x, y, its height `z` above the floor or ground under it, the
+  area it is in, and for a mast its heading
+- the areas: the places a device can be, such as the ground and each floor, each with a rough floor height and
+  optionally an outline. A device is solved for 1 m above each (a setting)
+- optional: how your x, y and z units relate to metres (default: they are metres)
 - optional: a latitude, longitude and rotation for the site's origin
-- optional: an SVG map, with its map units per metre
+- optional: an SVG map, with its map units per metre and where the origin is on it
+
+No terrain data is needed: heights are measured from whatever is underneath, and BLE ranging is far too coarse
+for a slope to matter.
 
 With a map, radio positions can be read from markers on its `Radios` layer, named to match the MQTT
 names, and the map is the calibration background. Without one, the positions are typed into the file and
@@ -144,7 +151,7 @@ A radio that is heard but not in the site file still shows in the table, and is 
 A page in the app, separate from the live table's on/off setting.
 
 1. Enter the address of a reference beacon that keeps a fixed address.
-2. Stand somewhere, click that spot on the map, pick the layer, and record for about 30 seconds.
+2. Stand somewhere, click that spot on the map, pick the area, and record for about 30 seconds.
 3. Repeat around the site. For a mast, cover all directions and both near and far.
 4. **Fit**: for each radio, how RSSI falls with distance; for a mast, also its heading and the differences
    between sectors.
@@ -167,7 +174,7 @@ position directly, so the app evaluates the formula at every cell of the grid.
 | Symbol | Meaning | Comes from |
 | --- | --- | --- |
 | `z_i` | median RSSI over a short window | the radios |
-| `r_i` | where the radio is, x, y and z; distance is in all three | site file |
+| `r_i` | where the radio is, x, y and height; distance is in all three | site file |
 | `A_i`, `n_i` | strength at 1 m, and how fast it falls with distance | calibration |
 | `G_i` | the sector's antenna pattern; zero for a proxy | calibration |
 | `o` | how much stronger or weaker this device is than the reference beacon; unknown | solved for |
@@ -187,9 +194,8 @@ and a loose prior on `o` with centre `o0` and spread `t`:
 - **Two heat maps come out.** The *window* map uses one time window's readings alone. A tracker adds these
   up, so the same evidence is never counted twice. The *smoothed* map is for viewing: the previous one is
   spread by how far someone could have walked since, then multiplied by the new window map.
-- Cells can be limited to the site's outline.
-- **Height** is solved in layers, such as one per floor. Radios at the same height can hardly tell layers
-  apart, and a floor between them weakens signals in a way calibration has to learn.
+- Each area is solved 1 m above its floor, over its outline if it has one. Radios at about the same height can
+  hardly tell floors apart, and a floor between them weakens signals in a way calibration has to learn.
 
 **Reading it.** The peak is the best guess. The area holding 50 % and 90 % of the probability says how
 sure it is. With one or two proxies the map is a ring or two patches, and it is shown as such, with no
