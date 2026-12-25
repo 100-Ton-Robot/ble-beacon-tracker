@@ -221,7 +221,10 @@ That table's 49 bytes, decoded, row by row:
 
 ### When the height is not known
 
-A camera position often has no height. Add up the probability of that `(x, y)` over every layer, then score it
+A tracker with cameras can usually work the height out: the ground height where the camera places the
+subject, plus about 1 m for something carried. That is the subject's height, not the camera's.
+
+When there is no height, add up the probability of that `(x, y)` over every layer, then score it
 as `log(sum * grid_cells / number of layers)`.
 
 ## When messages are sent
