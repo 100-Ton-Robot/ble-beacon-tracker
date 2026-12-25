@@ -1,0 +1,17 @@
+# A made-up site: a two-floor house with a yard. Fields: docs/site_file.md
+version: 1
+areas:
+  - {name: ground, floor: 0.0}     # no outline: everywhere
+  - {name: floor1, floor: 0.6, outline: [[0, 0], [12, 0], [12, 9], [0, 9]]}
+  - {name: floor2, floor: 3.4, outline: [[0, 0], [12, 0], [12, 9], [0, 9]]}
+radios:
+  - {name: mast1,   type: mast,  area: floor1, x: 6.0,  y: 4.5,  z: 2.4, heading: 30}
+  - {name: proxy_a, type: proxy, area: floor1, x: 0.3,  y: 0.3,  z: 0.4}
+  - {name: proxy_b, type: proxy, area: floor1, x: 11.7, y: 8.7,  z: 1.2}
+  - {name: proxy_c, type: proxy, area: floor2, x: 11.7, y: 0.3,  z: 2.2}
+  - {name: proxy_d, type: proxy, area: floor2, x: 0.3,  y: 8.7,  z: 0.3}
+  - {name: proxy_e, type: proxy, area: ground, x: 16.0, y: 4.5,  z: 1.8}   # outside, on a shed
+map:
+  file: drawing.svg
+  units_per_metre: 40
+  origin: [160, 560]               # the drawing point of (0, 0)

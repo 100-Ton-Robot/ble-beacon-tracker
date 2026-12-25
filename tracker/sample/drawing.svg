@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1000" height="720" viewBox="0 0 1000 720">
+ <title>Made-up sample site: a house, a shed and a yard. 40 units per metre, +y north is up.</title>
+ <g inkscape:groupmode="layer" inkscape:label="Site">
+  <rect x="40" y="100" width="920" height="540" fill="#dfe8d2" stroke="none"/>
+  <rect x="160" y="200" width="480" height="360" fill="#f4efe6" stroke="#444" stroke-width="4"/>
+  <rect x="500" y="420" width="140" height="140" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="776" y="340" width="80" height="80" fill="#c9c2b4" stroke="#444" stroke-width="3"/>
+  <text x="280" y="320" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#555">house (two floors)</text>
+  <text x="570" y="492" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#555">stairs</text>
+  <text x="816" y="320" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#555">shed</text>
+  <text x="760" y="600" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#555">yard</text>
+ </g>
+ <g inkscape:groupmode="layer" inkscape:label="Radios">
+  <circle id="mast1" cx="400" cy="380" r="7" fill="#c0392b"/>
+  <text x="400" y="368" font-family="sans-serif" font-size="14" text-anchor="middle">mast1</text>
+  <circle id="proxy_a" cx="172" cy="548" r="7" fill="#2471a3"/>
+  <text x="172" y="536" font-family="sans-serif" font-size="14" text-anchor="middle">proxy_a</text>
+  <circle id="proxy_b" cx="628" cy="212" r="7" fill="#2471a3"/>
+  <text x="628" y="200" font-family="sans-serif" font-size="14" text-anchor="middle">proxy_b</text>
+  <circle id="proxy_c" cx="628" cy="548" r="7" fill="#2471a3"/>
+  <text x="628" y="536" font-family="sans-serif" font-size="14" text-anchor="middle">proxy_c</text>
+  <circle id="proxy_d" cx="172" cy="212" r="7" fill="#2471a3"/>
+  <text x="172" y="200" font-family="sans-serif" font-size="14" text-anchor="middle">proxy_d</text>
+  <circle id="proxy_e" cx="800" cy="380" r="7" fill="#2471a3"/>
+  <text x="800" y="368" font-family="sans-serif" font-size="14" text-anchor="middle">proxy_e</text>
+ </g>
+</svg>
