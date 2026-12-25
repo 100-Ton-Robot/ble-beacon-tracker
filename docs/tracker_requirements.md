@@ -3,7 +3,7 @@
 Status: **draft for review**. No code yet.
 
 A Home Assistant add-on that reads signal strength (RSSI) from radios over MQTT, shows what they hear,
-and estimates where each device is. It works with this repo's direction-finding mast, with ordinary
+and produces a **heat map of where each device probably is**. It works with this repo's direction-finding mast, with ordinary
 ESPHome scanners, or with both.
 
 It is for anyone who wants to run it, and it must run with no hardware at all, on the sample data.
@@ -14,7 +14,8 @@ It is for anyone who wants to run it, and it must run with no hardware at all, o
   degrees apart; a *proxy* is a single ESPHome scanner with no direction.
 - **Device**: one advertised BLE address.
 - **Site**: where the radios are.
-- **Track**: the app's estimate of where one device is, while it is being heard.
+- **Heat map**: for one device, the probability of it being in each cell of a grid over the site.
+- **Track**: one device's heat map over time, while it is being heard.
 
 ## Build order
 
@@ -22,7 +23,7 @@ It is for anyone who wants to run it, and it must run with no hardware at all, o
 | --- | --- |
 | 1 | Both inputs, live table, recording, simulator and sample data |
 | 2 | Site file and calibration |
-| 3 | Positions and tracks over MQTT |
+| 3 | Heat maps, and the positions read from them |
 
 Each stage is usable on its own.
 
@@ -103,31 +104,67 @@ A page in the app, separate from the live table's on/off setting.
 The points are kept, so a fit can be rerun. Without calibration the app uses stated defaults and marks
 its positions as uncalibrated.
 
-## Positions and tracks (stage 3)
+## The solve (stage 3)
 
-- A mast gives a bearing and a rough range. Proxies give ranges. The two are combined and smoothed at
-  walking speed.
-- A mast alone is enough for a position. With proxies only, it takes three radios; with fewer, the app
-  reports the nearest radio and no position.
-- A track is one address. Devices that change their address start a new track. No attempt is made to
-  link them, and no identity keys are used.
-- Every position carries an estimated error radius.
+One formula gives the probability of a device being at any point `p`. There is no shortcut that gives the
+position directly, so the app evaluates the formula at every cell of the grid.
+
+**Model.** What radio (or mast sector) `i` hears from a device at `p`:
+
+    z_i = A_i - 10 n_i log10(|p - r_i|) + G_i(direction of p from r_i) + o + noise
+
+| Symbol | Meaning | Comes from |
+| --- | --- | --- |
+| `z_i` | median RSSI over a short window | the radios |
+| `r_i` | where the radio is | site file |
+| `A_i`, `n_i` | strength at 1 m, and how fast it falls with distance | calibration |
+| `G_i` | the sector's antenna pattern; zero for a proxy | calibration |
+| `o` | how much stronger or weaker this device is than the reference beacon; unknown | solved for |
+| `s_i` | size of the noise, dB | calibration |
+
+**Solve.** For each cell, with `e_i = z_i - (A_i - 10 n_i log10|p - r_i| + G_i)`, weight `w_i = 1 / s_i^2`,
+and a loose prior on `o` with centre `o0` and spread `t`:
+
+    o*(p) = (sum w_i e_i + o0 / t^2) / (sum w_i + 1 / t^2)
+
+    P(p) proportional to exp( -1/2 [ sum w_i (e_i - o*)^2 + (o* - o0)^2 / t^2 ] )
+
+- A device's advertised power at 1 m, when it sends one, sets `o0` and narrows `t`.
+- A radio that is online and did **not** hear the device counts too: it makes cells near that radio less
+  likely. The term is the chance of the signal falling below what the radio can hear.
+- Between mast sectors `o` cancels, so the mast's direction does not depend on the device's strength.
+- **Over time**, the previous heat map is spread by how far someone could have walked since, then
+  multiplied by the new one.
+- Cells can be limited to the site's outline.
+
+**Reading it.** The peak is the best guess. The area holding 50 % and 90 % of the probability says how
+sure it is. With one or two proxies the map is a ring or two patches, and it is shown as such, with no
+minimum number of radios.
+
+**Honesty check.** Calibration tests that the 90 % area really holds the reference beacon about 90 % of the
+time, and widens `s_i` if not. Walls and bodies affect several radios at once, which makes an unadjusted map
+too confident.
 
 ## Output
 
-MQTT only, under a configurable prefix (default `ble-tracker`).
+The heat map is what the app is for. It is drawn in the app (click a device in the table) over the SVG map,
+or a plain grid, and sent over MQTT for other things to draw. Devices are chosen in config or by an MQTT
+command, because a grid for every device in range would swamp the broker.
+
+Over MQTT, under a configurable prefix (default `ble-tracker`).
 
 | Topic | Retained | Stage | Content |
 | --- | --- | --- | --- |
 | `status` | yes | 1 | online, version, radios heard |
 | `devices` | no | 1 | once a second: each device and its RSSI per radio |
-| `tracks` | no | 3 | once a second: address, name, x and y in metres, error radius, radios used, time; plus map and latitude / longitude when the site has them |
+| `tracks` | no | 3 | once a second: address, name, peak x and y in metres, 50 % and 90 % radius, radios used, time; plus map and latitude / longitude when the site has them |
+| `heatmap/<ADDR>` | no | 3 | the grid, for chosen devices only: origin, cell size, size, probabilities, time |
 
 No Home Assistant entity is made for any device.
 
 ## Not in scope
 
-- A map or radar view of live tracks. Anything that reads `tracks` can draw them.
+- A radar view or a view of every device at once.
 - Feeding a camera tracker or other system. That can be a later translator from `tracks`.
 - Linking changing addresses, connecting to devices, or active scanning.
 - A CSV log. Recordings cover it.
