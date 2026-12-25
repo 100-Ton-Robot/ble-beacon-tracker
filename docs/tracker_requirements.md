@@ -40,6 +40,17 @@ Both show in the live table and go out over MQTT from stage 1.
 Each thing added after that improves the result and is optional: the mast's heading, proxies, a site file,
 a map, calibration.
 
+## Adding ESPHome proxies
+
+Optional, and free for anyone who already has ESPHome Bluetooth proxies.
+
+- The repo ships a small ESPHome package. A user adds one `packages:` entry to a proxy's config and
+  installs it. It publishes what the proxy hears to MQTT, and `bluetooth_proxy` keeps working.
+- The app finds each proxy from its topic. No app setting is needed, and it appears in the table at once.
+- A proxy adds to a device's heat map once its position is in the site file or on the map.
+- The docs warn that scanning and publishing load a single-core board (ESP32-C3) on Wi-Fi, which can make
+  it reboot, and give the settings that avoid it.
+
 ## Terms
 
 - **Radio**: one thing at a fixed place that hears adverts. A *mast* has three sectors facing 120
@@ -72,7 +83,7 @@ Both come from the MQTT broker. Neither needs a change to what is published toda
 
 - The mast format is layout v3 in [`gateway/README.md`](../gateway/README.md).
 - A proxy publishes one message per advert, using ESPHome's `ble_scanner` text sensor and
-  `mqtt.publish`. The docs will include the example. Both topic patterns are configurable.
+  `mqtt.publish`, from the package above. Both topic patterns are configurable.
 - Proxies send no power at 1 m and no address type, so their range estimates lean on calibration.
 - **Time** is when the message reaches the app. Retained messages are ignored.
 - A badly formed message is counted and dropped, never fatal.
