@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read one heat map message (docs/heatmap_format.md). Standard library only.
 
-    python3 decode_heatmap.py message.json X Y
+    python3 decode_heatmap.py message.json X Y [Z]
 """
 import base64
 import json
@@ -9,10 +9,12 @@ import math
 import sys
 
 
-def cell_probability(msg, x, y):
-    """Probability of the cell holding (x, y), in the message's coordinates."""
+def layer_probability(msg, x, y, z):
+    """Probability of the cell holding (x, y) in the layer at height z."""
     dx, dy = msg["step"]
     for table in msg["tables"]:
+        if table["z"] != z:
+            continue
         col = math.floor((x - table["start"][0]) / dx + 0.5)
         row = math.floor((y - table["start"][1]) / dy + 0.5)
         width, height = table["size"]
@@ -23,14 +25,21 @@ def cell_probability(msg, x, y):
     return msg["outside_cell"]
 
 
-def evidence(msg, x, y):
-    """Score for "this device is at (x, y)": above 0 is better than chance."""
-    return math.log(cell_probability(msg, x, y) * msg["grid_cells"])
+def evidence(msg, x, y, z=None):
+    """Score for "this device is at (x, y, z)": above 0 is better than chance.
+
+    Without z, the score is for (x, y) at any height.
+    """
+    if z is None:
+        layers = msg["layers"]
+    else:
+        layers = [min(msg["layers"], key=lambda layer: abs(layer - z))]
+    probability = sum(layer_probability(msg, x, y, layer) for layer in layers)
+    return math.log(probability * msg["grid_cells"] / len(layers))
 
 
 if __name__ == "__main__":
     with open(sys.argv[1]) as handle:
         message = json.load(handle)
-    px, py = float(sys.argv[2]), float(sys.argv[3])
-    print(f"probability {cell_probability(message, px, py):.6f}")
-    print(f"evidence    {evidence(message, px, py):+.2f}")
+    point = [float(value) for value in sys.argv[2:5]]
+    print(f"evidence {evidence(message, *point):+.2f}")

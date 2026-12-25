@@ -128,7 +128,8 @@ Simulated accuracy shows that the code works, not what a real site will get. The
 
 One YAML file, with everything in metres:
 
-- each radio: its MQTT name, type (mast or proxy), x, y, height, and for a mast its heading
+- each radio: its MQTT name, type (mast or proxy), x, y, z, and for a mast its heading
+- the layers: the heights to solve at (default one). The origin's altitude is optional, to give altitudes out
 - optional: a latitude, longitude and rotation for the site's origin
 - optional: an SVG map, with its map units per metre
 
@@ -143,7 +144,7 @@ A radio that is heard but not in the site file still shows in the table, and is 
 A page in the app, separate from the live table's on/off setting.
 
 1. Enter the address of a reference beacon that keeps a fixed address.
-2. Stand somewhere, click that spot on the map, and record for about 30 seconds.
+2. Stand somewhere, click that spot on the map, pick the layer, and record for about 30 seconds.
 3. Repeat around the site. For a mast, cover all directions and both near and far.
 4. **Fit**: for each radio, how RSSI falls with distance; for a mast, also its heading and the differences
    between sectors.
@@ -166,7 +167,7 @@ position directly, so the app evaluates the formula at every cell of the grid.
 | Symbol | Meaning | Comes from |
 | --- | --- | --- |
 | `z_i` | median RSSI over a short window | the radios |
-| `r_i` | where the radio is | site file |
+| `r_i` | where the radio is, x, y and z; distance is in all three | site file |
 | `A_i`, `n_i` | strength at 1 m, and how fast it falls with distance | calibration |
 | `G_i` | the sector's antenna pattern; zero for a proxy | calibration |
 | `o` | how much stronger or weaker this device is than the reference beacon; unknown | solved for |
@@ -187,6 +188,8 @@ and a loose prior on `o` with centre `o0` and spread `t`:
   up, so the same evidence is never counted twice. The *smoothed* map is for viewing: the previous one is
   spread by how far someone could have walked since, then multiplied by the new window map.
 - Cells can be limited to the site's outline.
+- **Height** is solved in layers, such as one per floor. Radios at the same height can hardly tell layers
+  apart, and a floor between them weakens signals in a way calibration has to learn.
 
 **Reading it.** The peak is the best guess. The area holding 50 % and 90 % of the probability says how
 sure it is. With one or two proxies the map is a ring or two patches, and it is shown as such, with no
