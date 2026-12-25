@@ -11,14 +11,16 @@ import sys
 
 def cell_probability(msg, x, y):
     """Probability of the cell holding (x, y), in the message's coordinates."""
-    col = math.floor((x - msg["start"][0]) / msg["step"][0] + 0.5)
-    row = math.floor((y - msg["start"][1]) / msg["step"][1] + 0.5)
-    width, height = msg["size"]
-    if not (0 <= col < width and 0 <= row < height):
-        return msg["outside_cell"]
-    byte = base64.b64decode(msg["cells"])[row * width + col]
-    # A zero byte means "less than half a step", never "impossible".
-    return max(byte, 0.5) / 255 * msg["peak"]
+    dx, dy = msg["step"]
+    for table in msg["tables"]:
+        col = math.floor((x - table["start"][0]) / dx + 0.5)
+        row = math.floor((y - table["start"][1]) / dy + 0.5)
+        width, height = table["size"]
+        if 0 <= col < width and 0 <= row < height:
+            byte = base64.b64decode(table["cells"])[row * width + col]
+            # A zero byte means "less than half a step", never "impossible".
+            return max(byte, 0.5) / 255 * msg["peak"]
+    return msg["outside_cell"]
 
 
 def evidence(msg, x, y):

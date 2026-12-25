@@ -209,7 +209,7 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 | `tracks` | no | 3 | once a second: address, name, peak of the smoothed map, 50 % and 90 % radius, radios used, time |
 
 - **In your coordinates:** each message gives its own starting point and step.
-- **Kept small:** only a box around the likely area, sent only when the map changes enough.
+- **Kept small:** only small tables around the likely areas, sent only when the map changes enough.
 - The app draws the smoothed map over the SVG map, or a plain grid, when you click a device in the table.
 - No Home Assistant entity is made for any device.
 
