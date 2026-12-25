@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker: input, bearing, output and recording (2026-12-25)
+
+- Added: the tracker app's core (`tracker/`): reads mast and proxy messages, gives each device's signal strength
+  and each mast's bearing with its uncertainty, publishes `status` and `devices` (`docs/app_messages.md`), records
+  and replays. Not yet an add-on, and no web page.
+
 ### Tracker: simulator and sample site (2026-12-25)
 
 - Added: `tracker/` with the site file (`docs/site_file.md`), the recording format (`docs/recording_format.md`),

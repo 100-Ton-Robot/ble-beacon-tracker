@@ -1,11 +1,11 @@
 """MQTT messages -> events. Everything here comes off the network: anything unexpected raises BadMessage."""
 import json
-import math
 import re
 from dataclasses import dataclass
 
 ADDRESS = re.compile(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}\Z")
 NAME_MAX = 64
+PAYLOAD_MAX = 64 * 1024     # about a thousand devices in one mast bucket
 
 
 class BadMessage(ValueError):
@@ -110,6 +110,8 @@ class Parser:
 
 
 def _json(payload):
+    if len(payload) > PAYLOAD_MAX:
+        raise BadMessage("too long")
     try:
         d = json.loads(payload.decode("utf-8"))
     except (ValueError, RecursionError):
@@ -126,7 +128,7 @@ def _address(v):
 
 
 def _rssi(v):
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not -130 <= v <= 30:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not -130 <= v <= 30:     # NaN fails this too
         raise BadMessage("not a signal strength")
     return float(v)
 

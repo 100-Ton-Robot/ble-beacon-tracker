@@ -48,6 +48,8 @@ def test_retained_readings_and_other_topics_are_ignored():
     ("bletracker/mast1/0/rssi", b'{"devs":[["C0:FF:EE:00:00:01",true]]}'),
     ("bletracker/mast1/0/rssi", b'{"devs":[["C0:FF:EE:00:00:01",true,0,-70,-70,0,null]]}'),
     ("bletracker/mast1/online", b"maybe"),
+    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":1' + b"0" * 400 + b"}"),
+    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"' + b"x" * 70000 + b'"}'),
 ])
 def test_bad(topic, payload):
     with pytest.raises(BadMessage):

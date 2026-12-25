@@ -1,6 +1,7 @@
 # BLE tracker app: requirements
 
-Status: **agreed** (2026-12-25). Built so far: the simulator and sample data ([`tracker/`](../tracker/README.md)).
+Status: **agreed** (2026-12-25). Built so far: the simulator, sample data, input, bearing, output and recording ([`tracker/`](../tracker/README.md));
+not yet the live table or the add-on.
 
 A Home Assistant add-on that reads signal strength (RSSI) from radios over MQTT, shows what they hear,
 and produces a **heat map of where each device probably is**. It works with this repo's direction-finding mast, with ordinary

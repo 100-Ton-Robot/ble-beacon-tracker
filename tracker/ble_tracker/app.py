@@ -1,0 +1,121 @@
+"""The app without its MQTT connection: messages in, messages to publish out (docs/app_messages.md).
+
+Nothing here reads a clock: the caller says when each message arrived and when to report, so a recording
+replays exactly.
+"""
+import json
+from dataclasses import dataclass
+
+from .bearing import SENSITIVITY_DBM, BearingSolver
+from .inputs import BadMessage, Parser
+from .recording import Message
+from .recorder import Recorder
+from .state import RATE_S, State
+
+VERSION = "0.1.0"
+
+
+@dataclass
+class Settings:
+    prefix: str = "ble-tracker"
+    mast_prefix: str = "bletracker/{name}"
+    proxy_topic: str = "esphome/{name}/sensor/ble/state"
+    window_s: float = 5.0
+    expire_seconds: float = 60.0
+    sensitivity_dbm: float = SENSITIVITY_DBM
+    mast_headings: dict = None          # mast name -> compass bearing of its sector 0
+    record_dir: str = None              # None: recording is off altogether
+    record_keep_days: float = 14.0
+
+
+def dumps(obj):
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+class App:
+    def __init__(self, settings=None):
+        self.settings = settings or Settings()
+        s = self.settings
+        self.parser = Parser(s.mast_prefix, s.proxy_topic)
+        self.state = State(s.window_s, s.expire_seconds)
+        self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
+        self.recorder = Recorder(s.record_dir, s.record_keep_days) if s.record_dir else None
+        self.bad = 0
+
+    def subscriptions(self):
+        return self.parser.subscriptions() + [f"{self.settings.prefix}/record"]
+
+    def handle(self, topic, payload, retain, now):
+        """One MQTT message. Never raises for anything that arrives."""
+        if topic == f"{self.settings.prefix}/record":
+            if not retain:
+                self.record(payload.strip().lower(), now)
+            return
+        try:
+            events = self.parser.parse(topic, payload, retain)
+        except BadMessage:
+            self.bad += 1
+            events = []
+        else:
+            if not events:
+                return
+        if self.recorder:
+            self.recorder.write(Message(now, topic, payload, retain))   # bad ones too: they explain faults
+        self.state.add(events, now)
+
+    def record(self, command, now):
+        if not self.recorder or command not in (b"start", b"stop"):
+            self.bad += 1
+        elif command == b"start":
+            self.recorder.start(now)
+        else:
+            self.recorder.stop()
+
+    # --- what goes out
+
+    def devices(self, now):
+        """The `devices` message's content."""
+        self.state.expire(now)
+        headings = self.settings.mast_headings or {}
+        masts = [(n, self.state.listening(n, now)) for n, r in self.state.radios.items() if r.type == "mast"]
+        out = []
+        for address, device in sorted(self.state.devices.items()):
+            signals = self.state.signals(device, now)
+            d = {"address": address, "name": device.name, "random": device.random,
+                 "last_heard": round(device.last_heard, 3),
+                 "radios": {radio if sector is None else f"{radio}/{sector}": round(rssi, 1)
+                            for (radio, sector), (rssi, _) in sorted(signals.items(), key=lambda kv: str(kv[0]))},
+                 "masts": {}}
+            for mast, listening in masts:
+                heard = {s: v for (radio, s), v in signals.items() if radio == mast and s is not None}
+                b = self.solver.solve(heard, listening)
+                if b:
+                    north = mast in headings
+                    degrees = (b.degrees + headings[mast]) % 360 if north else b.degrees
+                    d["masts"][mast] = {"bearing": round(degrees), "spread": round(b.spread),
+                                        "from": "north" if north else "sector0", "sectors": b.sectors}
+            out.append(d)
+        return {"v": 1, "ts": round(now, 3), "devices": out}
+
+    def status(self, now):
+        radios = {}
+        for name, r in sorted(self.state.radios.items()):
+            rate = sum(t > now - RATE_S for t in r.messages) / RATE_S
+            radios[name] = {"type": r.type, "online": r.is_online(now, self.settings.expire_seconds),
+                            "rate": round(rate, 1)}
+        return {"v": 1, "online": True, "version": VERSION, "ts": round(now, 3), "radios": radios,
+                "bad_messages": self.bad, "dropped": self.state.dropped,
+                "recording": bool(self.recorder and self.recorder.recording)}
+
+    def tick(self, now):
+        """Once a second: [(topic, payload, retain)] to publish."""
+        devices = self.devices(now)
+        return [(f"{self.settings.prefix}/status", dumps(self.status(now)), True),
+                (f"{self.settings.prefix}/devices", dumps(devices), False)]
+
+    def offline(self):
+        return (f"{self.settings.prefix}/status", dumps({"v": 1, "online": False, "version": VERSION}), True)
+
+    def close(self):
+        if self.recorder:
+            self.recorder.stop()

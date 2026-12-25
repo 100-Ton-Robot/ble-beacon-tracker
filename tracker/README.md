@@ -1,10 +1,33 @@
 # Tracker app
 
-The Home Assistant app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). **The app
-itself is not written yet.** What's here: the site file, the recording format, and a simulator with a sample
-site, so the app can be built and tried with no radios.
+The app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). **Not yet a Home Assistant
+add-on, and it has no web page.** So far it reads mast and proxy messages, gives each device's signal strength
+and bearing, publishes them over MQTT and records. There is also a simulator with a sample site, so it can be
+tried with no radios.
 
 Needs Python 3.10 or newer and PyYAML; publishing to a broker also needs paho-mqtt.
+
+## The app
+
+From this folder:
+
+```bash
+BLETRACKER_MQTT_PASSWORD=... python3 -m ble_tracker run --mqtt broker:1883 --user name \
+    --heading mast1=30 --record-dir /share/ble-tracker
+```
+
+Every option after `--mqtt` can be left out. `--heading` gives bearings from north rather than from sector 0.
+With `--record-dir`, publishing `start` or `stop` to `ble-tracker/record` records what comes in; recordings
+older than `--keep-days` (14) are deleted when one starts. **A recording holds the address of every device in
+range.** What it publishes: [`../docs/app_messages.md`](../docs/app_messages.md).
+
+Replay a recording, printing what the app would have published each second, or its bearing error when the
+truth is known:
+
+```bash
+python3 -m ble_tracker replay sample/run.jsonl.gz
+python3 -m ble_tracker replay sample/run.jsonl.gz --site sample/site.yaml --truth sample/truth.csv
+```
 
 ## Sample data
 
