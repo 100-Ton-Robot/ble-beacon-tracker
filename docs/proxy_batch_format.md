@@ -36,7 +36,7 @@ flowchart LR
 
 ```text
 topic    esphome/proxy_a/sensor/ble/batch
-payload  {"v":1,"d":[["C0FFEE000001",-71,3],["C0FFEE000002",-64,5,"tag"],["C0FFEE000003",-88,1]]}
+payload  {"v":1,"d":[["C0FFEE000001",-71,3,""],["C0FFEE000002",-64,5,"tag"],["C0FFEE000003",-88,1,""]]}
 ```
 
 One row of `d`:
@@ -44,7 +44,7 @@ One row of `d`:
 ```text
 ["C0FFEE000002", -64, 5, "tag"]
   |               |   |    |
-  |               |   |    name: only when the device gave one
+  |               |   |    name: "" when the device gave none
   |               |   n: adverts heard in this second
   |               median RSSI of those adverts, dBm
   address: 12 hex digits, no colons
@@ -61,17 +61,17 @@ One row of `d`:
 
 ## What it saves
 
-Topic plus payload for one second, devices without names. MQTT, TCP and TLS headers are not counted.
+Topic plus payload for one second from a proxy to the broker, devices without names. MQTT, TCP and TLS headers are not counted.
 
 ```text
- 5 devices   today  ##                                          585 bytes
-             batch  .                                           164 bytes   72 % less
+5 devices   today  ##                             585 bytes
+            batch  #                              179 bytes   69 % less
 
-20 devices   today  ########                                   2340 bytes
-             batch  ##                                          509 bytes   78 % less
+20 devices  today  ########                      2340 bytes
+            batch  ##                             569 bytes   76 % less
 
-50 devices   today  ####################                       5850 bytes
-             batch  ####                                       1199 bytes   80 % less
+50 devices  today  ####################          5850 bytes
+            batch  #####                         1349 bytes   77 % less
 ```
 
 It also turns 50 messages a second into 1, so there are fewer publishes on the node and less work for the
@@ -94,11 +94,61 @@ sequenceDiagram
     Note over P: table emptied, next second starts
 ```
 
-## What changes
+## Two ways to take a batch apart
+
+The proxy sends the same batch in both. Only the reader differs.
+
+```mermaid
+flowchart TB
+    subgraph one["Solution 1: the broker unbatches (EMQX)"]
+        direction LR
+        P1[proxy] -- "batch" --> E["EMQX rule"]
+        E -- "state: A, B, C" --> R1["tracker app and<br/>other readers, unchanged"]
+    end
+    subgraph two["Solution 2: the app reads batches (any broker)"]
+        direction LR
+        P2[proxy] -- "batch" --> M2[(broker)] -- "batch" --> R2["tracker app,<br/>updated"]
+    end
+```
+
+| | 1. EMQX rule | 2. App reads batches |
+| --- | --- | --- |
+| Smaller from proxy to broker | yes | yes |
+| Smaller from broker to readers | no, the same as today | yes |
+| Code to change besides the proxy | none | tracker app and every other reader |
+| Works with | EMQX | any broker, Mosquitto included |
+
+### Solution 1: the EMQX rule
+
+Not tested yet. Try it in the rule editor's test box before any proxy changes.
+
+```sql
+FOREACH payload.d AS row
+DO
+  regex_replace(nth(1, row), '(..)(?!$)', '\1:') AS address,
+  nth(2, row) AS rssi,
+  nth(3, row) AS n,
+  json_encode(nth(4, row)) AS name_json,
+  now_timestamp() AS timestamp,
+  regex_replace(topic, 'batch$', 'state') AS state_topic
+FROM "esphome/+/sensor/ble/batch"
+WHERE payload.v = 1
+```
+
+Add a **republish** action: topic `${state_topic}`, QoS 0, retain off, payload:
+
+```text
+{"timestamp":${timestamp},"address":"${address}","rssi":${rssi},"name":${name_json},"n":${n}}
+```
+
+`json_encode` keeps a quote in a device's name from breaking the message.
+
+## What changes for solution 2
+
+Both solutions change `proxy/common.yaml`: one window for the node, published to `.../ble/batch`. Solution 2 also changes:
 
 | Where | Change |
 | --- | --- |
-| `proxy/common.yaml` | One window for the node; publish to `.../ble/batch` |
 | `tracker/ble_tracker/inputs.py` | Also subscribe to the batch topic; each row becomes the same event as today's message |
 | Tracker setting `proxy_topic` | A second setting for the batch topic |
 | `docs/recording_format.md` | No change: a recording holds topic and payload as they arrive |
@@ -110,10 +160,10 @@ The new topic means an old reader ignores batches instead of failing on them.
 
 ```mermaid
 flowchart LR
-    S1["1. app reads<br/>both topics"] --> S2["2. one proxy sends<br/>batches"] --> S3["3. compare with<br/>its neighbours"] --> S4["4. the other<br/>proxies"]
+    S1["1. EMQX rule added,<br/>or app reads batches"] --> S2["2. one proxy sends<br/>batches"] --> S3["3. compare with<br/>its neighbours"] --> S4["4. the other<br/>proxies"]
 ```
 
-Until a proxy is updated it keeps sending `state` messages, and the app keeps reading them.
+Until a proxy is updated it keeps sending `state` messages, and they are read as before.
 
 ## Not chosen
 
