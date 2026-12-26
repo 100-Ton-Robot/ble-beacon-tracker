@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLE tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <ul id="radios" aria-label="Radios"></ul>
+  <div class="bar">
+    <input id="filter" type="search" placeholder="Filter by address or name" aria-label="Filter by address or name">
+    <span id="count"></span>
+    <button id="record" type="button" hidden></button>
+  </div>
+  <p id="notice" role="status" hidden></p>
+</header>
+<div class="scroll">
+  <table>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script src="table.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

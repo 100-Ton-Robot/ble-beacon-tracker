@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker: live table (2026-12-25)
+
+- Added: a web page (`--web`) with one row per device (bearing, RSSI per radio and sector, strongest, last heard),
+  each radio's state and message rate, sorting, filtering and recording start and stop. No outside scripts or fonts;
+  device names are only ever shown as text; every path is relative, so it works under Home Assistant's ingress.
+
 ### Tracker: proxies send once a second (2026-12-25)
 
 - Changed: a proxy message now stands for a second of adverts from one address: `rssi` is their median and `n` how

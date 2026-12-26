@@ -40,6 +40,8 @@ def parse(argv):
     run.add_argument("--proxy-topic", default=Settings.proxy_topic)
     run.add_argument("--record-dir", help="allow recording (started over MQTT), into this folder")
     run.add_argument("--keep-days", type=float, default=Settings.record_keep_days)
+    run.add_argument("--web", metavar="[HOST:]PORT",
+                     help="serve the live table, on 127.0.0.1 unless a host is given. It has no login")
     rep = sub.add_parser("replay", parents=[common], help="run a recording through the app")
     rep.add_argument("recording")
     rep.add_argument("--site", help="site file: mast headings, and positions for --truth")
@@ -65,7 +67,15 @@ def main(argv=None):
         settings.mast_prefix, settings.proxy_topic = a.mast_prefix, a.proxy_topic
         settings.record_dir, settings.record_keep_days = a.record_dir, a.keep_days
         from .mqtt import serve
-        serve(App(settings), a.mqtt, a.user, os.environ.get("BLETRACKER_MQTT_PASSWORD"))
+        table = None
+        if a.web:
+            from .web import LiveTable
+            host, _, port = a.web.rpartition(":")
+            try:
+                table = LiveTable(host or "127.0.0.1", int(port))
+            except (OSError, ValueError, OverflowError) as e:
+                sys.exit(f"error: --web {a.web}: {e}")
+        serve(App(settings), a.mqtt, a.user, os.environ.get("BLETRACKER_MQTT_PASSWORD"), table=table)
         return
     try:
         site = load_site(a.site) if a.site else None

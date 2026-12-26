@@ -42,6 +42,7 @@ class App:
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.recorder = Recorder(s.record_dir, s.record_keep_days) if s.record_dir else None
         self.bad = 0
+        self.view = None        # what the live table shows, made by tick()
         self._solved = {}       # (address, mast) -> (heard, listening, Bearing) as last worked out
 
     def subscriptions(self):
@@ -126,7 +127,10 @@ class App:
     def tick(self, now):
         """Once a second: [(topic, payload, retain)] to publish."""
         devices = self.devices(now)
-        return [(f"{self.settings.prefix}/status", dumps(self.status(now)), True),
+        status = self.status(now)
+        self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,
+                         north=sorted(self.settings.mast_headings or {}))
+        return [(f"{self.settings.prefix}/status", dumps(status), True),
                 (f"{self.settings.prefix}/devices", dumps(devices), False)]
 
     def offline(self):

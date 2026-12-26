@@ -1,0 +1,140 @@
+// The live table in a real browser, below a path of its own as under Home Assistant's ingress.
+//   NODE_PATH=<folder with playwright> node tests/web/browser.js [screenshot folder]
+"use strict";
+const assert = require("node:assert");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { chromium } = require("playwright");
+
+const PREFIX = "/api/hassio_ingress/made-up-token/";
+const HOSTILE = '<img src=x onerror="alert(1)">';
+const shots = process.argv[2];
+
+async function serve(...args) {
+  const child = spawn("python3", [path.join(__dirname, "serve_sample.py"), ...args],
+    { stdio: ["pipe", "pipe", "inherit"] });
+  const port = await new Promise((resolve, reject) => {
+    child.stdout.once("data", (d) => resolve(Number(d)));
+    child.once("exit", (code) => reject(new Error("server exited " + code)));
+  });
+  return { port, stop: () => child.stdin.end() };
+}
+
+// Only requests below the prefix are answered; anything else is a fault in the page
+async function open(browser, port, problems, scheme) {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 700 }, colorScheme: scheme });
+  const origin = `http://127.0.0.1:${port}`;
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin || !url.pathname.startsWith(PREFIX)) {
+      problems.push("left the ingress path: " + url.href);
+      return route.abort();
+    }
+    try {
+      const response = await route.fetch({ url: origin + "/" + url.pathname.slice(PREFIX.length) + url.search });
+      await route.fulfill({ response });
+    } catch (e) {
+      await route.abort("connectionrefused").catch(() => {});   // the server has been stopped
+    }
+  });
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") problems.push(m.text()); });
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto(origin + PREFIX);
+  return page;
+}
+
+const column = async (page, label) => {
+  const heads = await page.locator("#head th").allTextContents();
+  const i = heads.findIndex((h) => h.replace(/ [\u25b2\u25bc]$/, "") === label);
+  assert.ok(i >= 0, `no column ${label} in ${heads}`);
+  return page.locator(`#rows tr td:nth-child(${i + 1})`).allTextContents();
+};
+const header = (page, label) => page.locator("#head button", { hasText: label });
+
+async function main() {
+  const browser = await chromium.launch();
+  const problems = [];
+  let server = await serve();
+  try {
+    const page = await open(browser, server.port, problems, "light");
+    await page.locator("#rows tr").first().waitFor();
+    const count = await page.locator("#rows tr").count();
+    assert.ok(count >= 7, "rows: " + count);
+    assert.strictEqual(await page.locator("#count").textContent(), `${count} devices`);
+    assert.strictEqual(await page.locator("#radios li.online").count(), 6);
+    assert.match(await page.locator("#radios").textContent(), /mast1 online, [\d.]+\/s/);
+    assert.ok((await column(page, "mast1 bearing")).some((t) => /^\d+\u00b0 \u00b1\d+$/.test(t)));
+    console.log("ok table and radios");
+
+    // Hostile name: shown as text, makes no element, runs nothing
+    assert.ok((await column(page, "Name")).includes(HOSTILE));
+    assert.strictEqual(await page.locator("img").count(), 0);
+    console.log("ok hostile name");
+
+    for (const label of ["Address", "Name", "mast1 S0", "proxy_a", "Strongest", "Last heard"]) {
+      await header(page, label).click();
+      const first = await column(page, label);
+      await header(page, label).click();
+      const second = await column(page, label);
+      const filled = (list) => list.filter((t) => t !== "");
+      assert.deepStrictEqual(second.slice(filled(second).length).filter(Boolean), [], label + ": blanks last");
+      assert.notDeepStrictEqual(filled(first), filled(second), label + ": order changes");
+    }
+    await header(page, "proxy_a").click();
+    const rssi = (await column(page, "proxy_a")).filter(Boolean).map(Number);
+    assert.deepStrictEqual(rssi, [...rssi].sort((a, b) => b - a));
+    console.log("ok sorting");
+
+    await page.fill("#filter", "SENSOR_");
+    assert.deepStrictEqual(await column(page, "Name"), ["sensor_shed"]);
+    assert.strictEqual(await page.locator("#count").textContent(), `1 of ${count} devices`);
+    await page.fill("#filter", "02:00:00:00:00:ff");
+    assert.strictEqual(await page.locator("#rows tr").count(), 1);
+    await page.fill("#filter", "");
+    assert.strictEqual(await page.locator("#rows tr").count(), count);
+    console.log("ok filtering");
+
+    // The rows are kept through a refresh, so that selecting an address to copy works
+    await page.locator("#rows tr").first().evaluate((tr) => { tr.dataset.kept = "1"; });
+    await page.waitForTimeout(2500);
+    assert.strictEqual(await page.locator("#rows tr[data-kept]").count(), 1);
+    console.log("ok refresh keeps rows");
+
+    const record = page.locator("#record");
+    assert.strictEqual(await record.textContent(), "Start recording");
+    page.once("dialog", (d) => d.dismiss());
+    await record.click();
+    await page.waitForTimeout(1500);
+    assert.strictEqual(await record.textContent(), "Start recording");
+    page.once("dialog", (d) => { assert.match(d.message(), /every device/); d.accept(); });
+    await record.click();
+    await page.locator("#record", { hasText: "Stop recording" }).waitFor();
+    await record.click();
+    await page.locator("#record", { hasText: "Start recording" }).waitFor();
+    console.log("ok record start and stop");
+
+    if (shots) await page.screenshot({ path: path.join(shots, "table-light.png") });
+    if (shots) {
+      const dark = await open(browser, server.port, problems, "dark");
+      await dark.locator("#rows tr").first().waitFor();
+      await dark.screenshot({ path: path.join(shots, "table-dark.png") });
+    }
+    assert.deepStrictEqual(problems, []);
+    console.log("ok nothing left the ingress path, no console errors");
+
+    server.stop();
+    await page.locator("#notice", { hasText: "No answer from the app." }).waitFor({ timeout: 15000 });
+    console.log("ok says when the app is gone");
+
+    server = await serve("--off");
+    const off = await open(browser, server.port, [], "light");
+    assert.match(await off.locator("body").textContent(), /turned off/);
+    assert.strictEqual(await off.locator("table").count(), 0);
+    console.log("ok turned off");
+  } finally {
+    server.stop();
+    await browser.close();
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

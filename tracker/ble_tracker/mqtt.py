@@ -6,17 +6,24 @@ import time
 
 import paho.mqtt.client as paho
 
+from .app import dumps
+
 log = logging.getLogger(__name__)
 QUEUE_MAX = 10000
 
 
-def serve(app, target, user=None, password=None, stop=None):
-    """Run the app against a broker until SIGINT or SIGTERM (or `stop()` says so)."""
+def serve(app, target, user=None, password=None, stop=None, table=None, tls=False):
+    """Run the app against a broker until SIGINT or SIGTERM (or `stop()` says so).
+
+    `table`: a web.LiveTable to feed and take record commands from.
+    """
     host, _, port = target.partition(":")
     version = getattr(paho, "CallbackAPIVersion", None)   # paho 2.x wants to be told
     client = paho.Client(version.VERSION2) if version else paho.Client()
     if user:
         client.username_pw_set(user, password)
+    if tls:
+        client.tls_set()
     client.will_set(*app.offline()[:2], retain=True)
     # Messages are handed to this thread, so the app needs no locks
     inbox = queue.Queue(QUEUE_MAX)
@@ -39,6 +46,18 @@ def serve(app, target, user=None, password=None, stop=None):
             signal.signal(number, lambda *_: stopping.append(True))
         stop = lambda: bool(stopping)
 
+    if table:
+        def command(payload):
+            # Goes the same way as the MQTT command, on this thread
+            try:
+                inbox.put_nowait((f"{app.settings.prefix}/record", payload, False, time.time()))
+            except queue.Full:
+                return False
+            return True
+
+        table.command = command
+        table.start()
+
     client.connect_async(host, int(port or 1883))
     client.loop_start()
     due = time.monotonic() + 1
@@ -51,11 +70,15 @@ def serve(app, target, user=None, password=None, stop=None):
             if time.monotonic() >= due:
                 for topic, payload, retain in app.tick(time.time()):
                     client.publish(topic, payload, qos=0, retain=retain)
+                if table:
+                    table.publish(dumps(dict(app.view, broker=client.is_connected())))
                 if lost[0]:
                     log.warning("fell behind: %d messages lost", lost[0])
                     lost[0] = 0
                 due = max(due + 1, time.monotonic())
     finally:
+        if table:
+            table.stop()
         app.close()
         try:
             client.publish(*app.offline()[:2], qos=1, retain=True).wait_for_publish(5)

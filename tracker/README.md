@@ -1,8 +1,8 @@
 # Tracker app
 
 The app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). **Not yet a Home Assistant
-add-on, and it has no web page.** So far it reads mast and proxy messages, gives each device's signal strength
-and bearing, publishes them over MQTT and records. There is also a simulator with a sample site, so it can be
+add-on.** So far it reads mast and proxy messages, gives each device's signal strength and bearing, shows them
+in a live table, publishes them over MQTT and records. There is also a simulator with a sample site, so it can be
 tried with no radios.
 
 Needs Python 3.10 or newer and PyYAML; publishing to a broker also needs paho-mqtt.
@@ -20,6 +20,11 @@ Every option after `--mqtt` can be left out. `--heading` gives bearings from nor
 With `--record-dir`, publishing `start` or `stop` to `ble-tracker/record` records what comes in; recordings
 older than `--keep-days` (14) are deleted when one starts. **A recording holds the address of every device in
 range.** What it publishes: [`../docs/app_messages.md`](../docs/app_messages.md).
+
+`--web 8099` serves the live table on `http://127.0.0.1:8099/`: every device with its bearing from each mast, its
+RSSI at each radio and sector, the strongest one and when it was last heard; each radio's state and message rate;
+sorting, filtering and recording start and stop. **The page has no login.** It listens on this machine only, unless
+you give `HOST:PORT`, and then anyone who reaches the port sees every address and can start a recording.
 
 Replay a recording, printing what the app would have published each second, or its bearing error when the
 truth is known:
@@ -87,4 +92,12 @@ real site will get.**
 
 ```bash
 python3 -m pytest tests
+```
+
+The page's table logic and the page itself in a browser (needs Node, and [Playwright](https://playwright.dev/) with
+Chromium for the second):
+
+```bash
+node --test tests/web/table.test.js
+node tests/web/browser.js
 ```
