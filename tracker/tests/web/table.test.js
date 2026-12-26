@@ -62,7 +62,9 @@ test("filtering by address or name, any case", () => {
 });
 
 test("a radio called like an object's own property is just a radio", () => {
-  const odd = columns({ ts: 0, radios: { constructor: { type: "proxy" } }, devices: [] });
-  const c = odd.find((x) => x.id === "rssi:constructor");
-  assert.strictEqual(c.value({ radios: {} }), null);
+  const radios = { constructor: { type: "proxy" }, toString: { type: "mast" } };
+  const odd = columns({ ts: 0, radios, devices: [] });
+  const value = (id) => odd.find((x) => x.id === id).value({ radios: {}, masts: {} });
+  assert.strictEqual(value("rssi:constructor"), null);
+  assert.strictEqual(value("bearing:toString"), null);
 });

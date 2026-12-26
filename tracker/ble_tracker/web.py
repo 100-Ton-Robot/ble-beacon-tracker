@@ -4,6 +4,7 @@ It runs on its own thread and only ever sees a finished snapshot (bytes), so the
 path is relative, so the page works under Home Assistant's ingress, which puts it below a path of its own.
 """
 import logging
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,6 +29,14 @@ OFF = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>BLE tracker
 log = logging.getLogger(__name__)
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):   # a browser that left is not news
+            log.exception("request from %s failed", client_address[0])
+
+
 class LiveTable:
     def __init__(self, host, port, enabled=True, allow=None):
         """`allow`: the only client addresses answered, or None for any. `enabled` False: the off page."""
@@ -39,8 +48,7 @@ class LiveTable:
         class Handler(_Handler):
             live = table
 
-        self.server = ThreadingHTTPServer((host, port), Handler)
-        self.server.daemon_threads = True
+        self.server = _Server((host, port), Handler)
         self.port = self.server.server_address[1]
         self._thread = None
 

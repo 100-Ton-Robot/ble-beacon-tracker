@@ -11,6 +11,10 @@ in Home Assistant. See `README.md` and each folder's README.
 - `gateway/`: ESPHome package `packages/bletracker-gateway.yaml`, per-mast `example-mast.yaml`
   and external component `components/sector_scanner/`. Frame and command
   formats are defined in `scanner_fw/README.md`; keep both sides in step.
+- `tracker/`: the tracker app, also the Home Assistant add-on folder (`config.yaml`, `Dockerfile`; Home Assistant
+  builds from this folder alone). Tests: `python3 -m pytest tests`; the page: `tests/web/` (Node, Playwright).
+  Base image pinned by digest, packages by hash (`requirements.txt`). `proxy/` is the ESPHome package whose
+  messages it reads: keep the two and the simulator in step.
 - Mast builds: `builds/pcb/` (KiCad boards from `make_pcbs.py`) and `builds/hand/` (templates and
   copper deck from `make_templates.py`, `make_shield_deck.py`; needs `reportlab`). Every number lives
   in exactly one CSV: `common/parameters.csv` (shared geometry, read by `common/layout.py`) or the

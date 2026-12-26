@@ -16,12 +16,14 @@ function columns(view) {
     { id: "address", label: "Address", value: (d) => d.address },
     { id: "name", label: "Name", value: (d) => d.name || null },
   ];
+  // hasOwn: a radio's name comes off the network and may be "constructor"
+  const at = (object, key) => (Object.hasOwn(object, key) ? object[key] : null);
   for (const mast of masts) {
     const from = north.has(mast) ? "from north" : "from sector 0";
     out.push({
       id: "bearing:" + mast, label: mast + " bearing", title: "Degrees clockwise " + from, numeric: true,
-      value: (d) => (d.masts[mast] ? d.masts[mast].bearing : null),
-      text: (d) => (d.masts[mast] ? d.masts[mast].bearing + "\u00b0 \u00b1" + d.masts[mast].spread : ""),
+      value: (d) => { const m = at(d.masts, mast); return m ? m.bearing : null; },
+      text: (d) => { const m = at(d.masts, mast); return m ? m.bearing + "\u00b0 \u00b1" + m.spread : ""; },
     });
   }
   const keys = [];
@@ -30,7 +32,7 @@ function columns(view) {
   for (const key of keys) {
     out.push({
       id: "rssi:" + key, label: sectorLabel(key), title: "Mean RSSI, dBm", numeric: true,
-      value: (d) => (Object.hasOwn(d.radios, key) ? d.radios[key] : null),
+      value: (d) => at(d.radios, key),
     });
   }
   out.push({
