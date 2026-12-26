@@ -86,11 +86,13 @@ Both come from the MQTT broker. Neither needs a change to what is published toda
 | Mast | `bletracker/<mast>/<sector>/rssi` | address, address type, mean and max RSSI, advert count, power at 1 m |
 | Mast | `bletracker/<mast>/<sector>/adv/<ADDR>` | device name |
 | Mast | `bletracker/<mast>/online`, `<sector>/online` | whether it is alive |
-| Proxy | `esphome/<name>/sensor/ble/state` | `address`, `rssi`, `name` |
+| Proxy | `esphome/<name>/sensor/ble/state` | `address`, `rssi`, `name`, `n` |
 
 - The mast format is layout v3 in [`gateway/README.md`](../gateway/README.md).
-- A proxy publishes one message per advert, using ESPHome's `ble_scanner` text sensor and
-  `mqtt.publish`, from the package above. Both topic patterns are configurable.
+- A proxy publishes at most one message a second for each address it hears, from the package above: `rssi` is
+  the median of the `n` adverts of that second, which ignores a reflection's spike better than a mean. `n` is
+  1 when a message has none. Sending every advert would load the proxy, the broker and the app for no gain.
+  Both topic patterns are configurable.
 - Proxies send no power at 1 m and no address type, so their range estimates lean on calibration.
 - **Time** is when the message reaches the app. Retained readings are ignored. The mast's `online` topics are
   retained, and those are used.
@@ -233,8 +235,8 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 ## To settle during design
 
 - The add-on's layout in this repo (Home Assistant needs `repository.yaml` at the top level).
-- How the app copes with a busy site: proxies send a message for every advert, and every device gets a
-  map.
+- How the app copes with a busy site: every proxy sends a message a second for each device it hears, and
+  every device gets a map.
 - Cell size, and a cap on the number of cells for a large site.
 - The change threshold, from the simulator and then real recordings.
 - Whether a mast's sector angles need their own lookup table or a fitted antenna pattern is enough.

@@ -69,8 +69,8 @@ on your own broker would take the made-up beacons for real. Retained topics are 
 - **Mast** (layout v3, [`../gateway/README.md`](../gateway/README.md)): `rssi` from each sector at 5 Hz,
   `adv` when a device is first heard and every 10 s after, and the retained `online`, `info`, `chip` and
   `version`. No status, counters or events.
-- **Proxies:** one `esphome/<name>/sensor/ble/state` message for each advert heard, as ESPHome's
-  `ble_scanner` sends it.
+- **Proxies:** `esphome/<name>/sensor/ble/state`, at most once a second for each address: the median RSSI of
+  that second's adverts and their number `n`, as the ESPHome package sends it.
 - **Devices:** iBeacon and Eddystone (with 1 m power, no name), named and silent ones (no 1 m power); fixed,
   public and changing addresses. All addresses are made up.
 

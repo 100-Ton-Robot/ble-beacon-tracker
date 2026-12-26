@@ -71,5 +71,11 @@ def test_advert_data_fits():
 
 
 def test_proxy_as_esphome():
-    assert messages.proxy_state(1770000000.9, "C0:FF:EE:00:00:01", -71, "") == (
-        b'{"timestamp":1770000000,"address":"C0:FF:EE:00:00:01","rssi":-71,"name":""}')
+    assert messages.proxy_state(1770000000.9, "C0:FF:EE:00:00:01", -71, "", 3) == (
+        b'{"timestamp":1770000000,"address":"C0:FF:EE:00:00:01","rssi":-71,"name":"","n":3}')
+
+
+@pytest.mark.parametrize("rssi, median", [([-70], -70), ([-60, -90, -71], -71), ([-70, -71], -71),
+                                          ([-72, -70], -71), ([1, 2], 2)])
+def test_proxy_median_as_lroundf(rssi, median):
+    assert messages.median(rssi) == median

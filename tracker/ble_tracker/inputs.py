@@ -89,7 +89,8 @@ class Parser:
         m = self.proxy.match(topic)
         if m and not retain:
             d = _json(payload)
-            return [Heard(m["name"], None, _address(d.get("address")), _rssi(d.get("rssi")), 1,
+            # n: how many adverts `rssi` stands for (the ESPHome package sends their median once a second)
+            return [Heard(m["name"], None, _address(d.get("address")), _rssi(d.get("rssi")), _count(d.get("n", 1)),
                           name=_name(d.get("name", "")))]
         return []
 
@@ -102,9 +103,9 @@ class Parser:
             if not isinstance(row, list) or len(row) < 7:
                 raise BadMessage("rssi: a devs entry is too short")
             address, random_, _, mean, _, count, tx_1m = row[:7]
-            if not isinstance(count, int) or not 1 <= count <= 100000 or not isinstance(random_, bool):
-                raise BadMessage("rssi: bad count or address type")
-            out.append(Heard(radio, sector, _address(address), _rssi(mean), count, random_,
+            if not isinstance(random_, bool):
+                raise BadMessage("rssi: bad address type")
+            out.append(Heard(radio, sector, _address(address), _rssi(mean), _count(count), random_,
                              tx_1m=None if tx_1m is None else int(_rssi(tx_1m))))
         return out
 
@@ -113,7 +114,8 @@ def _json(payload):
     if len(payload) > PAYLOAD_MAX:
         raise BadMessage("too long")
     try:
-        d = json.loads(payload.decode("utf-8"))
+        # A radio may cut a device's name in the middle of a character: keep the reading
+        d = json.loads(payload.decode("utf-8", "replace"))
     except (ValueError, RecursionError):
         raise BadMessage("not JSON") from None
     if not isinstance(d, dict):
@@ -131,6 +133,12 @@ def _rssi(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not -130 <= v <= 30:     # NaN fails this too
         raise BadMessage("not a signal strength")
     return float(v)
+
+
+def _count(v):
+    if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 100000:
+        raise BadMessage("not a number of adverts")
+    return v
 
 
 def _name(v):

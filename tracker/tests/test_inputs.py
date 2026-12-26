@@ -30,6 +30,20 @@ def test_events():
         Named("mast1", 1, "C0:FF:EE:00:00:01", "ab")]
 
 
+def test_proxy_count():
+    assert P.parse(PROXY, GOOD[:-1] + b',"n":7}')[0].count == 7
+    state = State()
+    state.add(P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-60,"n":3}'), 0)
+    state.add(P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-80}'), 1)
+    [device] = state.devices.values()
+    assert state.signals(device, 1) == {("proxy_a", None): (-65.0, 4)}      # weighted by n
+
+
+def test_name_cut_inside_a_character_keeps_the_reading():
+    [heard] = P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"caf\xc3"}')
+    assert heard.rssi == -70 and heard.name.startswith("caf")
+
+
 def test_retained_readings_and_other_topics_are_ignored():
     assert P.parse(PROXY, GOOD, True) == []
     assert P.parse("bletracker/mast1/0/rssi", b"junk", True) == []
@@ -43,6 +57,9 @@ def test_retained_readings_and_other_topics_are_ignored():
     (PROXY, b"\xff"),
     (PROXY, b"[" * 100000),
     (PROXY, b'{"address":"x","rssi":-70}'),
+    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":0}'),
+    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":2.5}'),
+    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":true}'),
     (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":NaN}'),
     (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":"-70"}'),
     ("bletracker/mast1/0/rssi", b'{"devs":[["C0:FF:EE:00:00:01",true]]}'),

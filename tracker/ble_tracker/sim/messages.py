@@ -1,9 +1,9 @@
 """The MQTT messages real radios send, byte for byte in layout.
 
-Mast: layout v3 in gateway/README.md (the gateway's component). Proxy: ESPHome's `ble_scanner` text
-sensor, published by `mqtt.publish`.
+Mast: layout v3 in gateway/README.md (the gateway's component). Proxy: the ESPHome package in proxy/.
 """
 import json
+import math
 
 
 def dumps(obj):
@@ -77,5 +77,14 @@ def mast_info():
     return dumps({"format": 3, "esphome": "2026.10.1", "build": 1770000000})
 
 
-def proxy_state(t_s, address, rssi, name):
-    return dumps({"timestamp": int(t_s), "address": address, "rssi": rssi, "name": name})
+def median(rssi):
+    """Median of whole dBm values as a whole number, half away from zero (the proxy package's lroundf)."""
+    s = sorted(rssi)
+    total = s[(len(s) - 1) // 2] + s[len(s) // 2]
+    q = math.floor(abs(total) / 2 + 0.5)
+    return -q if total < 0 else q
+
+
+def proxy_state(t_s, address, rssi, name, n):
+    """One address's last second as a proxy sends it: the median of the `n` adverts heard."""
+    return dumps({"timestamp": int(t_s), "address": address, "rssi": rssi, "name": name, "n": n})

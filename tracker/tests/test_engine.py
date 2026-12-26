@@ -44,6 +44,19 @@ def test_adverts_sent_once_then_refreshed():
     assert 10 <= (adverts[1]["t"] - adverts[0]["t"]) / 1000 < 12
 
 
+def test_proxies_send_once_a_second_per_address():
+    msgs, _ = flat()
+    sent = {}
+    for m in msgs:
+        if m.topic.startswith("esphome/"):
+            d = json.loads(m.payload)
+            sent.setdefault((m.topic, d["address"]), []).append((m.t, d["n"]))
+    assert sent
+    for times in sent.values():
+        assert all(b[0] - a[0] > 0.999 for a, b in zip(times, times[1:]))
+    assert max(n for times in sent.values() for _, n in times) > 1     # 0.3 s adverts share a second
+
+
 def test_walk_up_the_stairs():
     stairs = next(d for d in SCENARIO.devices if d.name == "phone_stairs")
     walk = Walk(SCENARIO.site, stairs)

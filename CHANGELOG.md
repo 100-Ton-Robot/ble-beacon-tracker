@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker: proxies send once a second (2026-12-25)
+
+- Changed: a proxy message now stands for a second of adverts from one address: `rssi` is their median and `n` how
+  many there were. The app weights by `n`; the requirements, the simulator and the sample run match. A proxy name
+  cut in the middle of a character no longer loses the reading.
+
 ### Tracker: input, bearing, output and recording (2026-12-25)
 
 - Added: the tracker app's core (`tracker/`): reads mast and proxy messages, gives each device's signal strength

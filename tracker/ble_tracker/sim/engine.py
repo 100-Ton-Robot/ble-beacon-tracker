@@ -9,6 +9,9 @@ from .radio import World
 BUCKET_S = 0.2       # the gateway publishes each sector's RSSI at 5 Hz
 REFRESH_S = 10.0     # unchanged adverts are sent again this often
 TRUTH_S = 0.5
+WINDOW_S = 1.0       # a proxy sends one message per address for each window this long
+CHECK_S = 0.1        # how often the proxy looks for a window that is old enough
+WINDOW_SAMPLES = 32  # a window keeps no more adverts than this
 TRUTH_FIELDS = ("t", "device", "address", "x", "y", "area", "z", "moving")
 
 
@@ -67,6 +70,13 @@ def run(scenario, seed=0, start=1770000000.0, duration=None):
     walks = [Walk(site, d) for d in scenario.devices]
     due = [rng.uniform(0, d.interval) for d in scenario.devices]
     sent = {}  # (mast, sector, address) -> when its payload went out
+    windows = {}  # (proxy, address) -> (when to send, [rssi], name)
+
+    def send(key):
+        proxy, address = key
+        due_s, samples, name = windows.pop(key)
+        return Message(start + due_s, f"esphome/{proxy}/sensor/ble/state",
+                       messages.proxy_state(start + due_s, address, messages.median(samples), name, len(samples)))
 
     first = []
     for m, mast in enumerate(masts):
@@ -114,9 +124,16 @@ def run(scenario, seed=0, start=1770000000.0, duration=None):
                         sent[key] = t
             for proxy in proxies:
                 rssi = world.hear(proxy, None, world.mean_rssi(proxy, None, device.tx_1m, p), rng)
-                if rssi is not None:
-                    out.append(Message(start + t, f"esphome/{proxy}/sensor/ble/state",
-                                       messages.proxy_state(start + t, address, rssi, name)))
+                if rssi is None:
+                    continue
+                key = (proxy, address)
+                if key in windows and windows[key][0] <= t:
+                    out.append(send(key))
+                if key not in windows:
+                    windows[key] = (math.ceil((t + WINDOW_S) / CHECK_S - 1e-9) * CHECK_S, [], name)
+                if len(windows[key][1]) < WINDOW_SAMPLES:
+                    windows[key][1].append(rssi)
+        out += [send(key) for key, w in list(windows.items()) if w[0] <= end + 1e-9]
 
         for (mast, s), heard in buckets.items():
             out.append(Message(start + end, f"bletracker/{mast}/{s}/rssi",
