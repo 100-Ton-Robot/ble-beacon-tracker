@@ -30,7 +30,11 @@ def serve(app, target, user=None, password=None, stop=None, table=None, tls=Fals
     lost = [0]
 
     def on_connect(client, userdata, flags, code, *properties):
-        log.info("connected to the broker: %s", code)
+        # paho 2 gives a reason object, paho 1 a number
+        if getattr(code, "is_failure", code != 0):
+            log.error("the broker refused the connection: %s", code)
+            return
+        log.info("connected to the broker")
         client.subscribe([(topic, 0) for topic in app.subscriptions()])
 
     def on_message(client, userdata, m):

@@ -1,5 +1,6 @@
 """python3 -m ble_tracker run --mqtt HOST[:PORT]
-python3 -m ble_tracker replay RECORDING [--site site.yaml --truth truth.csv]"""
+python3 -m ble_tracker replay RECORDING [--site site.yaml --truth truth.csv]
+python3 -m ble_tracker addon            (inside the Home Assistant add-on: everything from its options)"""
 import argparse
 import logging
 import os
@@ -42,13 +43,14 @@ def parse(argv):
     run.add_argument("--keep-days", type=float, default=Settings.record_keep_days)
     run.add_argument("--web", metavar="[HOST:]PORT",
                      help="serve the live table, on 127.0.0.1 unless a host is given. It has no login")
+    sub.add_parser("addon", help="run as the Home Assistant add-on")
     rep = sub.add_parser("replay", parents=[common], help="run a recording through the app")
     rep.add_argument("recording")
     rep.add_argument("--site", help="site file: mast headings, and positions for --truth")
     rep.add_argument("--truth", help="the simulator's truth file: report the bearing error (needs --site)")
     a = ap.parse_args(argv)
     headings = {}
-    for h in a.heading:
+    for h in getattr(a, "heading", []):
         mast, eq, degrees = h.partition("=")
         try:
             headings[mast] = float(degrees)
@@ -61,6 +63,9 @@ def parse(argv):
 
 def main(argv=None):
     a, headings = parse(argv)
+    if a.command == "addon":
+        from .addon import main as addon
+        return addon()
     settings = Settings(prefix=a.prefix, window_s=a.window, expire_seconds=a.expire, mast_headings=headings)
     if a.command == "run":
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

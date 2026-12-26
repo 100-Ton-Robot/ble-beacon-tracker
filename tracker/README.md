@@ -1,9 +1,20 @@
 # Tracker app
 
-The app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). **Not yet a Home Assistant
-add-on.** So far it reads mast and proxy messages, gives each device's signal strength and bearing, shows them
+The app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). This folder is also its Home
+Assistant add-on ([Install](#install-as-a-home-assistant-add-on)). So far it reads mast and proxy messages, gives each device's signal strength and bearing, shows them
 in a live table, publishes them over MQTT and records. There is also a simulator with a sample site, so it can be
 tried with no radios.
+
+## Install as a Home Assistant add-on
+
+*Settings → Add-ons (Apps) → store → ⋮ → Repositories*, add
+`https://github.com/100-Ton-Robot/ble-beacon-tracker`, then install **BLE Beacon Tracker**. Home Assistant builds
+it on your machine. Its options and use: [`DOCS.md`](DOCS.md).
+
+Home Assistant builds from this folder alone, so everything the app needs is in it. The image copies only
+`ble_tracker/`; the base image is pinned by digest and the Python packages by hash (`requirements.txt`).
+
+## From the command line
 
 Needs Python 3.10 or newer and PyYAML; publishing to a broker also needs paho-mqtt.
 

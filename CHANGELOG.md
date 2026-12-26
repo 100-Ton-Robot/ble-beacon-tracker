@@ -6,6 +6,13 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker: Home Assistant add-on (2026-12-25)
+
+- Added: the repository is an add-on repository (`repository.yaml`) and `tracker/` the add-on: ingress page, options
+  for what the command line takes, the broker from Home Assistant when it has one, recordings under `/share`. Base
+  image pinned by digest, Python packages by hash.
+- Changed: a broker that refuses the connection is now logged as an error.
+
 ### Tracker: live table (2026-12-25)
 
 - Added: a web page (`--web`) with one row per device (bearing, RSSI per radio and sector, strongest, last heard),

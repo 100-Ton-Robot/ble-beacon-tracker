@@ -1,0 +1,35 @@
+configuration:
+  live_table:
+    name: Live table
+    description: The web page. Off leaves the rest of the app running.
+  mast_headings:
+    name: Mast headings
+    description: >-
+      The compass bearing of each mast's sector 0, as a list of mast (its name in the MQTT topics) and degrees.
+      Without one, that mast's bearings are from sector 0.
+  mqtt_host:
+    name: MQTT broker host
+    description: Leave empty to use the broker Home Assistant provides (the Mosquitto add-on).
+  mqtt_port:
+    name: MQTT broker port
+  mqtt_user:
+    name: MQTT user name
+  mqtt_password:
+    name: MQTT password
+  window_seconds:
+    name: Averaging window (seconds)
+  expire_seconds:
+    name: Forget a device after (seconds)
+  record_dir:
+    name: Recordings folder
+    description: Under /share. A recording holds the address of every device in range.
+  keep_days:
+    name: Keep recordings for (days)
+  prefix:
+    name: Topic prefix of what the app publishes
+  mast_prefix:
+    name: Mast topic pattern
+    description: Must hold {name} once.
+  proxy_topic:
+    name: Proxy topic pattern
+    description: Must hold {name} once.
