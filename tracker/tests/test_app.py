@@ -2,6 +2,8 @@ import json
 import os
 
 from ble_tracker import evaluate, recording
+from ble_tracker.inputs import Alive, Heard
+from ble_tracker.state import State
 from ble_tracker.__main__ import main, replay
 from ble_tracker.app import App, Settings
 from ble_tracker.site import load_site
@@ -81,3 +83,19 @@ def test_command_line(capsys):
     main(["replay", str(SAMPLE / "run.jsonl.gz"), "--site", str(SAMPLE / "site.yaml"),
           "--truth", str(SAMPLE / "truth.csv")])
     assert "median error" in capsys.readouterr().out
+
+
+def test_bearing_is_only_worked_out_again_when_the_signal_moves():
+    app, calls = App(), []
+    solve = app.solver.solve
+    app.solver.solve = lambda *a: calls.append(a) or solve(*a)
+
+    def at(now, rssi):
+        app.state = State()
+        app.state.add([Alive("mast1", s) for s in range(3)] + [Heard("mast1", 0, "AA:00:00:00:00:01", rssi, 1)], now)
+        return app.devices(now)["devices"][0]["masts"]["mast1"]
+
+    first = at(100.0, -60.0)
+    assert at(101.0, -60.8) == first and len(calls) == 1
+    at(102.0, -61.6)                    # 1.6 dB from what was solved, though 0.8 from the last
+    assert len(calls) == 2

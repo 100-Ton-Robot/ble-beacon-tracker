@@ -40,6 +40,9 @@ devices (more than 2000) or radios. After the app has gone, the message is only 
 | `masts.<name>.from` | `north` when the mast's heading has been given, else `sector0` |
 | `masts.<name>.sectors` | Sectors that heard it, 1 to 3 |
 
+A bearing is worked out again only when a sector's mean moves more than 1 dB from the values it was worked
+out from, or the sectors heard or working change.
+
 ## How good the bearing is
 
 It uses a simulated antenna pattern, not a measured one. On simulated data the median error is about 18

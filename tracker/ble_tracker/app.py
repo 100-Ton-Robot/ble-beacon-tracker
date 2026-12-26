@@ -13,6 +13,7 @@ from .recorder import Recorder
 from .state import RATE_S, State
 
 VERSION = "0.1.0"
+SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
 @dataclass
@@ -41,6 +42,7 @@ class App:
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.recorder = Recorder(s.record_dir, s.record_keep_days) if s.record_dir else None
         self.bad = 0
+        self._solved = {}       # (address, mast) -> (heard, listening, Bearing) as last worked out
 
     def subscriptions(self):
         return self.parser.subscriptions() + [f"{self.settings.prefix}/record"]
@@ -78,7 +80,7 @@ class App:
         self.state.expire(now)
         headings = self.settings.mast_headings or {}
         masts = [(n, self.state.listening(n, now)) for n, r in self.state.radios.items() if r.type == "mast"]
-        out = []
+        out, solved = [], {}
         for address, device in sorted(self.state.devices.items()):
             signals = self.state.signals(device, now)
             d = {"address": address, "name": device.name, "random": device.random,
@@ -88,14 +90,28 @@ class App:
                  "masts": {}}
             for mast, listening in masts:
                 heard = {s: v for (radio, s), v in signals.items() if radio == mast and s is not None}
-                b = self.solver.solve(heard, listening)
+                b = None
+                if heard:
+                    kept = solved[address, mast] = self._bearing(self._solved.get((address, mast)), heard, listening)
+                    b = kept[2]
                 if b:
                     north = mast in headings
                     degrees = (b.degrees + headings[mast]) % 360 if north else b.degrees
                     d["masts"][mast] = {"bearing": round(degrees), "spread": round(b.spread),
                                         "from": "north" if north else "sector0", "sectors": b.sectors}
             out.append(d)
+        self._solved = solved   # devices and masts no longer heard drop out
         return {"v": 1, "ts": round(now, 3), "devices": out}
+
+    def _bearing(self, last, heard, listening):
+        """`last` if what was heard is near enough to what it was worked out from, else a new one.
+
+        Compared with the values last solved, not last seen, so a slow drift still gets through.
+        """
+        if (last and last[1] == listening and last[0].keys() == heard.keys()
+                and all(abs(rssi - last[0][s][0]) <= SAME_DB for s, (rssi, _) in heard.items())):
+            return last
+        return heard, listening, self.solver.solve(heard, listening)
 
     def status(self, now):
         radios = {}
