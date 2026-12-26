@@ -1,0 +1,57 @@
+# ESPHome package for a Wi-Fi board: reports what it hears to the BLE tracker app. Use: README.md.
+#
+# Single-core boards (ESP32-C3) can reboot every few minutes when a Wi-Fi scan runs beside the BLE scan and
+# the watchdog trips. So:
+# - no scans for a better access point after connecting (ESPHome 2026.8 started doing them)
+# - BLE scans only while Wi-Fi is connected, so the scans at boot and reconnect run alone
+# - no Wi-Fi power saving, so the radio stays awake
+# Scanning is started and stopped from an interval of its own, not wifi: on_connect, so that a node's own
+# on_connect can't replace it.
+
+packages:
+  ble_tracker_common: !include common.yaml
+
+wifi:
+  power_save_mode: none
+  post_connect_roaming: false
+
+esp32_ble_tracker:
+  scan_parameters:
+    continuous: false     # not at boot: the interval below starts it
+
+globals:
+  # true at boot, so that the first pass stops a scan the node's own settings may have started
+  - id: ble_tracker_scanning
+    type: bool
+    initial_value: "true"
+
+interval:
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - if:
+                condition:
+                  and:
+                    - for:
+                        time: 3s
+                        condition:
+                          wifi.connected:
+                    - lambda: 'return !id(ble_tracker_scanning);'
+                then:
+                  - esp32_ble_tracker.start_scan:
+                      continuous: true
+                  - globals.set:
+                      id: ble_tracker_scanning
+                      value: "true"
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(ble_tracker_scanning);'
+                then:
+                  - esp32_ble_tracker.stop_scan:
+                  - globals.set:
+                      id: ble_tracker_scanning
+                      value: "false"

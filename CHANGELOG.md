@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### ESPHome proxy package (2026-12-25)
+
+- Added: `proxy/`, a one-entry ESPHome package (Wi-Fi and Ethernet variants) that reports what a board hears to the
+  tracker app, once a second per address, and keeps it a Bluetooth proxy. The Wi-Fi variant has the fixes for
+  single-core reboots.
+
 ### Tracker: Home Assistant add-on (2026-12-25)
 
 - Added: the repository is an add-on repository (`repository.yaml`) and `tracker/` the add-on: ingress page, options

@@ -1,7 +1,8 @@
 # BLE tracker app: requirements
 
-Status: **agreed** (2026-12-25). Built so far: the simulator, sample data, input, bearing, output and recording ([`tracker/`](../tracker/README.md));
-not yet the live table or the add-on.
+Status: **agreed** (2026-12-25). Stage 1 is built: the add-on with its input, bearing, output, recording and live
+table, the simulator and sample data ([`tracker/`](../tracker/README.md)), and the proxy package
+([`proxy/`](../proxy/README.md)). Stages 2 and 3 are not.
 
 A Home Assistant add-on that reads signal strength (RSSI) from radios over MQTT, shows what they hear,
 and produces a **heat map of where each device probably is**. It works with this repo's direction-finding mast, with ordinary
@@ -53,8 +54,8 @@ Optional, and free for anyone who already has ESPHome Bluetooth proxies.
   Wi-Fi scan for a better access point running beside the BLE scan can trip the watchdog. The package
   includes the fix:
   - `post_connect_roaming: false`, so there are no Wi-Fi scans after connecting
-  - BLE scanning starts a few seconds after Wi-Fi connects and stops when it drops, so it never runs
-    during a Wi-Fi scan
+  - BLE scanning starts a few seconds after Wi-Fi connects and stops as soon as it has dropped, so it doesn't
+    run beside the Wi-Fi scans at boot and reconnect
   - `power_save_mode: none`, so the radio stays awake
 - Boards on Ethernet need none of this and get a variant with no `wifi:` settings.
 
@@ -234,7 +235,6 @@ MQTT only, under a configurable prefix (default `ble-tracker`).
 
 ## To settle during design
 
-- The add-on's layout in this repo (Home Assistant needs `repository.yaml` at the top level).
 - How the app copes with a busy site: every proxy sends a message a second for each device it hears, and
   every device gets a map.
 - Cell size, and a cap on the number of cells for a large site.

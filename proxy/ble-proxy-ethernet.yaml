@@ -1,0 +1,5 @@
+# ESPHome package for an Ethernet board: reports what it hears to the BLE tracker app. Use: README.md.
+# No wifi: settings, so it fits a board that has none. Wi-Fi boards want ble-proxy-wifi.yaml.
+
+packages:
+  ble_tracker_common: !include common.yaml

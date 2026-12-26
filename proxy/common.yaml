@@ -1,0 +1,74 @@
+# What both variants share. Include ble-proxy-wifi.yaml or ble-proxy-ethernet.yaml, not this file.
+#
+# MQTT: esphome/<node name>/sensor/ble/state, at most one message a second for each address heard:
+#   {"timestamp":s,"address":"AA:BB:CC:DD:EE:FF","rssi":dBm,"name":"..","n":k}
+# rssi is the median of the k adverts heard in that second (a reflection's spike moves a median less than a
+# mean). Nothing goes to Home Assistant on this path, and bluetooth_proxy is not slowed by it.
+
+esphome:
+  min_version: 2026.9.0
+
+# The node gives the broker in its own mqtt: block; without one, validation says so here
+mqtt: {}
+
+# Passive: no scan requests. A node's own scan_parameters win over these
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+  on_ble_advertise:
+    - then:
+        - lambda: |-
+            const size_t max_addresses = 128, max_samples = 32;  // heap guard
+            auto &windows = id(ble_tracker_windows);
+            auto it = windows.find(x.address_uint64());
+            if (it == windows.end()) {
+              if (windows.size() >= max_addresses)
+                return;
+              it = windows.emplace(x.address_uint64(),
+                                   std::make_tuple(millis(), std::vector<int8_t>(), std::string())).first;
+            }
+            auto &samples = std::get<1>(it->second);
+            if (samples.size() < max_samples)
+              samples.push_back(x.get_rssi());
+            if (!x.get_name().empty())
+              std::get<2>(it->second) = std::string(x.get_name().c_str());
+
+# Stays a Bluetooth proxy for Home Assistant (needs api:). A node's own settings win
+bluetooth_proxy:
+
+globals:
+  # address -> (window start ms, RSSI samples, name)
+  - id: ble_tracker_windows
+    type: std::map<uint64_t, std::tuple<uint32_t, std::vector<int8_t>, std::string>>
+
+interval:
+  # Publish each address's window once it is 1 s old
+  - interval: 100ms
+    then:
+      - lambda: |-
+          auto &windows = id(ble_tracker_windows);
+          const std::string topic = std::string("esphome/") + App.get_name().c_str() + "/sensor/ble/state";
+          for (auto it = windows.begin(); it != windows.end();) {
+            if (millis() - std::get<0>(it->second) < 1000) {
+              ++it;
+              continue;
+            }
+            auto &samples = std::get<1>(it->second);
+            std::sort(samples.begin(), samples.end());
+            const size_t n = samples.size();
+            const int rssi = lroundf((samples[(n - 1) / 2] + samples[n / 2]) / 2.0f);
+            const uint64_t a = it->first;
+            char address[18];
+            snprintf(address, sizeof(address), "%02X:%02X:%02X:%02X:%02X:%02X",
+                     (uint8_t) (a >> 40), (uint8_t) (a >> 32), (uint8_t) (a >> 24),
+                     (uint8_t) (a >> 16), (uint8_t) (a >> 8), (uint8_t) a);
+            const std::string &name = std::get<2>(it->second);
+            mqtt::global_mqtt_client->publish_json(topic, [&](JsonObject root) {
+              root["timestamp"] = (int64_t) ::time(nullptr);
+              root["address"] = address;
+              root["rssi"] = rssi;
+              root["name"] = name;
+              root["n"] = n;
+            });
+            it = windows.erase(it);
+          }
