@@ -1,6 +1,7 @@
 # Heat map messages
 
-Status: **draft**. Not implemented yet. Version `1`.
+Status: **draft**, version `1`. The tracker app sends it in a first, rough form: proxies only, signal falling off
+with distance, no walls, no `zones`, and `calibrated` always false.
 
 For one device, a heat map says how probable it is that the device is in each cell of a grid. It is what the
 [tracker app](tracker_requirements.md) sends for something else to use.

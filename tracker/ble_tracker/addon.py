@@ -26,7 +26,12 @@ def settings_from(options):
     if not record_dir.startswith("/share/"):
         raise OptionsError(f"record_dir must be a folder under /share, not {record_dir!r}")
     headings = {h["mast"]: float(h["degrees"]) for h in options.get("mast_headings") or []}
-    s = Settings(mast_headings=headings, record_dir=record_dir)
+    site_file = options.get("site_file") or None
+    if site_file:
+        site_file = posixpath.normpath(site_file)
+        if not site_file.startswith("/share/"):
+            raise OptionsError(f"site_file must be a file under /share, not {site_file!r}")
+    s = Settings(mast_headings=headings, record_dir=record_dir, site_file=site_file)
     for option, field in (("window_seconds", "window_s"), ("expire_seconds", "expire_seconds"),
                           ("keep_days", "record_keep_days"), ("prefix", "prefix"),
                           ("mast_prefix", "mast_prefix"), ("proxy_topic", "proxy_topic")):

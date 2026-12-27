@@ -12,7 +12,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -27,6 +27,7 @@ class Settings:
     mast_headings: dict = None          # mast name -> compass bearing of its sector 0
     record_dir: str = None              # None: recording is off altogether
     record_keep_days: float = 14.0
+    site_file: str = None               # None: no heat maps
 
 
 def dumps(obj):
@@ -43,6 +44,13 @@ class App:
         self.recorder = Recorder(s.record_dir, s.record_keep_days) if s.record_dir else None
         self.bad = 0
         self.view = None        # what the live table shows, made by tick()
+        self.heatmaps = None
+        self._grid_due = 0.0
+        if s.site_file:
+            # imported here: only heat maps need numpy
+            from .heatmap import HeatMaps
+            from .site import load_site
+            self.heatmaps = HeatMaps(load_site(s.site_file), floor_dbm=s.sensitivity_dbm)
         self._solved = {}       # (address, mast) -> (heard, listening, Bearing) as last worked out
 
     def subscriptions(self):
@@ -130,8 +138,19 @@ class App:
         status = self.status(now)
         self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,
                          north=sorted(self.settings.mast_headings or {}))
-        return [(f"{self.settings.prefix}/status", dumps(status), True),
-                (f"{self.settings.prefix}/devices", dumps(devices), False)]
+        out = [(f"{self.settings.prefix}/status", dumps(status), True),
+               (f"{self.settings.prefix}/devices", dumps(devices), False)]
+        return out + self._heatmaps(now) if self.heatmaps else out
+
+    def _heatmaps(self, now):
+        prefix, out = self.settings.prefix, []
+        if now >= self._grid_due:
+            # Retained, but sent again now and then: one sent before the broker was reached is lost
+            out.append((f"{prefix}/grid", dumps(self.heatmaps.grid.message()), True))
+            self._grid_due = now + 30
+        out += [(f"{prefix}/heatmap/{address.replace(':', '')}", dumps(content), False)
+                for address, content in self.heatmaps.update(self.state, now)]
+        return out
 
     def offline(self):
         return (f"{self.settings.prefix}/status", dumps({"v": 1, "online": False, "version": VERSION}), True)

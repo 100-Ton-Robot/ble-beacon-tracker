@@ -2,7 +2,8 @@
 
 Shows what Bluetooth LE devices your radios hear: this repository's direction-finding mast, ESPHome Bluetooth
 proxies, or both. For each device you get its signal strength at every radio and, from a mast, the direction it
-is in. It goes to a live table and out over MQTT. Heat maps of where each device is are not built yet.
+is in. It goes to a live table and out over MQTT. With a site file it also publishes a heat map of where each
+device probably is.
 
 ## What you need
 
@@ -30,6 +31,18 @@ A bearing is in degrees from the mast's sector 0 until you give the mast's compa
 ```
 
 It comes from a simulated antenna pattern, not a measured one: treat it as rough.
+
+## Heat maps
+
+Write a [site file](https://github.com/100-Ton-Robot/ble-beacon-tracker/blob/dev/docs/site_file.md) saying where
+your proxies are, put it under `/share` (for example `/share/ble-tracker/site.yaml`) and give its path as *Site
+file* in the configuration. The app then publishes, for every device, a
+[heat map message](https://github.com/100-Ton-Robot/ble-beacon-tracker/blob/dev/docs/heatmap_format.md) under
+`ble-tracker/heatmap/`. The [svg-data-card](https://github.com/AaronPortCarlson/svg-data-card) has an overlay
+that draws them.
+
+**This first version is rough.** It uses ESPHome proxies only (a mast is ignored), assumes signal falls off
+evenly with distance through walls and floors, and is not calibrated. Expect errors of several metres.
 
 ## Recording
 

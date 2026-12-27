@@ -1,7 +1,8 @@
 # Messages the tracker app publishes
 
 Stage 1 of the [tracker app](tracker_requirements.md). All are UTF-8 JSON, under a prefix (`ble-tracker` by
-default). The heat map messages of stage 3 are in [`heatmap_format.md`](heatmap_format.md).
+default). With a site file the app also publishes `<prefix>/grid` and `<prefix>/heatmap/<ADDR>`:
+[`heatmap_format.md`](heatmap_format.md).
 
 | Topic | Retained | When |
 | --- | --- | --- |

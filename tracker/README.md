@@ -2,7 +2,8 @@
 
 The app in [`../docs/tracker_requirements.md`](../docs/tracker_requirements.md). This folder is also its Home
 Assistant add-on ([Install](#install-as-a-home-assistant-add-on)). So far it reads mast and proxy messages, gives each device's signal strength and bearing, shows them
-in a live table, publishes them over MQTT and records. There is also a simulator with a sample site, so it can be
+in a live table, publishes them over MQTT and records, and with a site file publishes rough heat maps
+(`--site site.yaml`, proxies only). There is also a simulator with a sample site, so it can be
 tried with no radios.
 
 ## Install as a Home Assistant add-on
@@ -16,7 +17,7 @@ Home Assistant builds from this folder alone, so everything the app needs is in 
 
 ## From the command line
 
-Needs Python 3.10 or newer and PyYAML; publishing to a broker also needs paho-mqtt.
+Needs Python 3.10 or newer and PyYAML; publishing to a broker also needs paho-mqtt, and heat maps need numpy.
 
 ## The app
 

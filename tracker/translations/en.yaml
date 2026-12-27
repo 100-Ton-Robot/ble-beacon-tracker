@@ -16,6 +16,11 @@ configuration:
     name: MQTT user name
   mqtt_password:
     name: MQTT password
+  site_file:
+    name: Site file
+    description: >-
+      A file under /share saying where the proxies are. With one, the app publishes heat maps of where each
+      device probably is.
   window_seconds:
     name: Averaging window (seconds)
   expire_seconds:
