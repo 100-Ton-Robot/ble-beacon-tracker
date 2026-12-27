@@ -12,7 +12,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -43,16 +43,20 @@ class App:
         self.parser = Parser(s.mast_prefix, s.proxy_topic)
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
-        self.recorder = Recorder(s.record_dir, s.record_keep_days, s.record_min_rssi, s.record_always) if s.record_dir else None
         self.bad = 0
         self.view = None        # what the live table shows, made by tick()
         self.heatmaps = None
         self._grid_due = 0.0
+        fixed = ()              # addresses the site file places: recorded however weak
         if s.site_file:
             # imported here: only heat maps need numpy
             from .heatmap import HeatMaps
             from .site import load_site
-            self.heatmaps = HeatMaps(load_site(s.site_file), floor_dbm=s.sensitivity_dbm)
+            site = load_site(s.site_file)
+            fixed = site.devices
+            self.heatmaps = HeatMaps(site, floor_dbm=s.sensitivity_dbm)
+        self.recorder = Recorder(s.record_dir, s.record_keep_days, s.record_min_rssi, s.record_always,
+                                 fixed) if s.record_dir else None
         self._solved = {}       # (address, mast) -> (heard, listening, Bearing) as last worked out
 
     def subscriptions(self):

@@ -123,6 +123,17 @@ class Grid:
                 distance = np.sqrt(flat + (z - rz) ** 2)
                 self.expected[i, a] = rssi_1m - 10 * exponent * np.log10(np.maximum(distance, 0.5))
 
+    def at(self, area, x, y):
+        """All the probability in the cell of `area` nearest (x, y): for a device whose place is known."""
+        a = self.areas.index(area)
+        column = (self.start[0] + self.step[0] * np.arange(self.shape[2]) - x) / self.step[0]
+        row = (self.start[1] + self.step[1] * np.arange(self.shape[1]) - y) / self.step[1]
+        distance = row[:, None] ** 2 + column[None, :] ** 2
+        r, c = np.unravel_index(np.where(self.allowed[a], distance, np.inf).argmin(), distance.shape)
+        p = np.zeros(self.shape, np.float32)
+        p[a, r, c] = 1
+        return p
+
     def solve(self, heard, silent, adverts, noise_db, floor_dbm):
         """Probability of each cell, from {proxy index: dBm} and the indexes of the proxies that did not hear."""
         error = np.stack([rssi - self.expected[i] for i, rssi in heard.items()])
@@ -182,6 +193,7 @@ class HeatMaps:
 
     def __init__(self, site, step_m=0.5, rssi_1m=-65.0, exponent=2.2, noise_db=6.0, floor_dbm=-95.0):
         self.grid = Grid(site, step_m, rssi_1m, exponent)
+        self.fixed = {address: self.grid.at(d.area, d.x, d.y) for address, d in site.devices.items()}
         self.noise_db, self.floor_dbm = noise_db, floor_dbm
         self.sent = {}          # address -> {signals, p, body, at}
         self.belief = {}        # address -> {signals, likelihood, p, at}: the filter's, when the site has zones
@@ -212,7 +224,9 @@ class HeatMaps:
                 silent = online - set(heard)
                 key = ({i: rssi for i, (rssi, _) in heard.items()}, silent)
                 adverts = max(n for _, n in heard.values())
-                if self.grid.motion:
+                if address in self.fixed:
+                    p = self.fixed[address]
+                elif self.grid.motion:
                     p = self._filtered(address, key, adverts, now)
                 elif not (last and _same(last["signals"], key)):
                     p = self._solve(key, adverts)

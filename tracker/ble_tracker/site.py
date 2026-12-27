@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 
 import yaml
 
+from .inputs import ADDRESS
+
 CARRY_HEIGHT_M = 1.0
 NAME = re.compile(r"[A-Za-z0-9_-]+\Z")  # one MQTT topic level
 
@@ -49,6 +51,17 @@ class Zone:
 
 
 @dataclass(frozen=True)
+class Fixed:
+    """A device that stays put, so where it is doesn't have to be worked out."""
+    address: str
+    area: str
+    x: float
+    y: float
+    z: float                      # above the floor of its area, user z units
+    name: str = ""
+
+
+@dataclass(frozen=True)
 class Site:
     units: tuple                  # metres per user unit (x, y, z); negative flips the axis
     areas: dict                   # name -> Area, in file order
@@ -58,6 +71,8 @@ class Site:
     origin: tuple = None          # (lat, lon) or None
     map: dict = None
     zones: dict = field(default_factory=dict)     # name -> Zone; none: heat maps are not filtered
+
+    devices: dict = field(default_factory=dict)   # address -> Fixed
 
     def ground(self, x, y):
         """User (x, y) -> metres on the ground."""
@@ -114,7 +129,7 @@ def _list(what, v):
 
 def parse_site(data):
     """The site file's content (already read from YAML) -> Site. Raises SiteError."""
-    _keys("site", data, ("version", "areas", "radios"), ("units", "carry_height", "origin", "map", "zones"))
+    _keys("site", data, ("version", "areas", "radios"), ("units", "carry_height", "origin", "map", "zones", "devices"))
     if data["version"] != 1:
         raise SiteError(f"site: unknown version {data['version']!r}")
 
@@ -188,13 +203,27 @@ def parse_site(data):
             if other not in zones and other not in areas:
                 raise SiteError(f"zones: {zone.name} links to {other}, which is no zone or area")
 
+    devices = {}
+    for i, d in enumerate(_list("devices", data["devices"]) if "devices" in data else []):
+        what = f"devices[{i}]"
+        _keys(what, d, ("address", "area", "x", "y", "z"), ("name",))
+        address = d["address"].upper() if isinstance(d["address"], str) else ""
+        if not ADDRESS.match(address):
+            raise SiteError(f"{what}.address: expected AA:BB:CC:DD:EE:FF, got {d['address']!r}")
+        if address in devices:
+            raise SiteError(f"{what}: {address} is listed twice")
+        if d["area"] not in areas:
+            raise SiteError(f"{what}.area: no area called {d['area']!r}")
+        devices[address] = Fixed(address, d["area"], *(_number(f"{what}.{k}", d[k]) for k in "xyz"),
+                                 str(d.get("name", "")))
+
     o = _keys("origin", data.get("origin", {}), (), ("lat", "lon", "rotation"))
     if ("lat" in o) != ("lon" in o):
         raise SiteError("origin: give both lat and lon, or neither")
     carry = _number("carry_height", data.get("carry_height", CARRY_HEIGHT_M))
     return Site(units, areas, radios, carry, _number("origin.rotation", o.get("rotation", 0.0)),
                 (_number("origin.lat", o["lat"]), _number("origin.lon", o["lon"])) if "lat" in o else None,
-                site_map, zones)
+                site_map, zones, devices)
 
 
 def load_site(path):

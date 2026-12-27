@@ -40,6 +40,7 @@ Names are letters, digits, `_` and `-`.
 | `origin` | no | [Where the site is](#origin) |
 | `map` | no | [A drawing of the site](#map) |
 | `zones` | no | [Zones](#zones) and which lead to which |
+| `devices` | no | [Devices that stay put](#devices) |
 
 ### Area
 
@@ -72,6 +73,18 @@ zones:
 Zones in different areas are linked where their outlines lie beside or over each other. A cell within 1 m of a
 zone and in none belongs to it, so walls can be left between outlines. Stairs that lie over one another on the
 plan can overlap.
+
+### Devices
+
+Devices that stay put, such as sensors. Their heat map is where you say they are, and they are always recorded,
+so their readings can be used for calibration.
+
+```yaml
+devices:
+  - {address: "AA:BB:CC:DD:EE:FF", name: door_sensor, area: floor1, x: 2.0, y: 0.0, z: 2.1}
+```
+
+`address` and `area` are required, as are `x`, `y` and `z` (height above the area's floor); `name` is optional.
 
 ### Radio
 

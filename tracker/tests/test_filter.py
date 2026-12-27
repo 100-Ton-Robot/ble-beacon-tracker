@@ -61,3 +61,18 @@ def test_a_jump_through_a_wall_is_held_back():
 def test_bad_zones(zone, message):
     with pytest.raises(SiteError, match=message):
         parse_site(dict(SITE, zones=[zone]))
+
+
+def test_a_device_that_stays_put(tmp_path):
+    site = dict(SITE, devices=[{"address": "aa:bb:cc:dd:ee:ff", "area": "upper", "x": 11, "y": 5, "z": 2}])
+    maps = HeatMaps(parse_site(site))
+    p = maps.fixed["AA:BB:CC:DD:EE:FF"]
+    a, row, column = np.unravel_index(p.argmax(), p.shape)
+    assert maps.grid.areas[a] == "upper" and p.sum() == 1
+    assert abs(maps.grid.start[0] + column * maps.grid.step[0] - 11) <= maps.grid.step[0]
+
+
+def test_bad_device():
+    for device in ({"address": "x", "area": "ground"}, {"address": "AA:BB:CC:DD:EE:FF", "area": "attic"}):
+        with pytest.raises(SiteError):
+            parse_site(dict(SITE, devices=[dict(device, x=0, y=0, z=0)]))

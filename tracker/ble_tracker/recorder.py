@@ -27,8 +27,9 @@ log = logging.getLogger(__name__)
 
 
 class Recorder:
-    def __init__(self, folder, keep_days, min_rssi=-85.0, always=False):
+    def __init__(self, folder, keep_days, min_rssi=-85.0, always=False, keep=()):
         self.folder, self.keep_days, self.min_rssi = Path(folder), keep_days, min_rssi
+        self.keep = frozenset(keep)     # addresses recorded however weakly they are heard
         self.wanted = always        # recording is asked for, whether or not a file is open
         self.writer = self.path = self.hour = None
         self.full = None            # the hour whose recording reached MAX_BYTES
@@ -65,7 +66,7 @@ class Recorder:
         if not self.wanted:
             return
         for e in events:
-            if isinstance(e, Heard) and e.rssi >= self.min_rssi:
+            if isinstance(e, Heard) and (e.rssi >= self.min_rssi or e.address in self.keep):
                 self.strong[e.address] = now
         for e in events:
             if isinstance(e, (Heard, Named)) and e.address in self.strong:
