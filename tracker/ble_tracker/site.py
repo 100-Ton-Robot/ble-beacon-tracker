@@ -1,7 +1,7 @@
 """The site file (docs/site_file.md): where the radios are and the areas a device can be in."""
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import yaml
 
@@ -41,6 +41,14 @@ class Radio:
 
 
 @dataclass(frozen=True)
+class Zone:
+    name: str
+    area: str
+    outline: tuple                # (x, y) pairs
+    links: tuple = ()             # names of zones, or of areas (their ground outside every zone)
+
+
+@dataclass(frozen=True)
 class Site:
     units: tuple                  # metres per user unit (x, y, z); negative flips the axis
     areas: dict                   # name -> Area, in file order
@@ -49,6 +57,7 @@ class Site:
     rotation: float = 0.0         # compass bearing of the +y ground axis, degrees
     origin: tuple = None          # (lat, lon) or None
     map: dict = None
+    zones: dict = field(default_factory=dict)     # name -> Zone; none: heat maps are not filtered
 
     def ground(self, x, y):
         """User (x, y) -> metres on the ground."""
@@ -105,7 +114,7 @@ def _list(what, v):
 
 def parse_site(data):
     """The site file's content (already read from YAML) -> Site. Raises SiteError."""
-    _keys("site", data, ("version", "areas", "radios"), ("units", "carry_height", "origin", "map"))
+    _keys("site", data, ("version", "areas", "radios"), ("units", "carry_height", "origin", "map", "zones"))
     if data["version"] != 1:
         raise SiteError(f"site: unknown version {data['version']!r}")
 
@@ -158,13 +167,34 @@ def parse_site(data):
         radios[name] = Radio(name, r["type"], area, *(_number(f"{what}.{k}", r[k]) for k in "xyz"),
                              _number(f"{what}.heading", r.get("heading", 0.0)))
 
+    zones = {}
+    for i, z in enumerate(_list("zones", data["zones"]) if "zones" in data else []):
+        what = f"zones[{i}]"
+        _keys(what, z, ("name", "area", "outline"), ("links",))
+        name = _name(what, z["name"])
+        outline, links = z["outline"], z.get("links", [])
+        if not isinstance(outline, list) or len(outline) < 3:
+            raise SiteError(f"{what}.outline: needs at least 3 points")
+        if not isinstance(links, list):
+            raise SiteError(f"{what}.links: expected a list")
+        if name in zones or name in areas:
+            raise SiteError(f"{what}: {name} is already the name of a zone or an area")
+        if z["area"] not in areas:
+            raise SiteError(f"{what}.area: no area called {z['area']!r}")
+        zones[name] = Zone(name, z["area"], tuple(_pair(f"{what}.outline", p) for p in outline),
+                           tuple(_name(f"{what}.links", n) for n in links))
+    for zone in zones.values():
+        for other in zone.links:
+            if other not in zones and other not in areas:
+                raise SiteError(f"zones: {zone.name} links to {other}, which is no zone or area")
+
     o = _keys("origin", data.get("origin", {}), (), ("lat", "lon", "rotation"))
     if ("lat" in o) != ("lon" in o):
         raise SiteError("origin: give both lat and lon, or neither")
     carry = _number("carry_height", data.get("carry_height", CARRY_HEIGHT_M))
     return Site(units, areas, radios, carry, _number("origin.rotation", o.get("rotation", 0.0)),
                 (_number("origin.lat", o["lat"]), _number("origin.lon", o["lon"])) if "lat" in o else None,
-                site_map)
+                site_map, zones)
 
 
 def load_site(path):

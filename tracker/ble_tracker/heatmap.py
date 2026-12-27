@@ -8,6 +8,8 @@ import math
 
 import numpy as np
 
+from .filter import Motion
+
 HEARTBEAT_S = 30.0
 GONE_S = 10.0
 CHANGE = 0.10           # a new map is sent when this share of the probability has moved since the last one sent
@@ -84,6 +86,8 @@ def _grow(patches, key, box):
 class Grid:
     """The cells a device can be in, and the signal each proxy of the site expects from each of them."""
 
+    motion = None       # which cell can be reached from which, when the site has zones
+
     def __init__(self, site, step_m, rssi_1m, exponent):
         self.areas = list(site.areas)
         self.proxies = [name for name, r in site.radios.items() if r.type == "proxy"]
@@ -107,6 +111,8 @@ class Grid:
                                  for a in site.areas.values()])
         if not self.allowed.any():
             raise ValueError("no area's outline covers any of the grid")
+        if site.zones:
+            self.motion = Motion(site, self, x, y, _inside)
         # proxies x areas x rows x columns: the signal expected from each cell
         self.expected = np.empty((len(self.proxies),) + self.shape, np.float32)
         for i, name in enumerate(self.proxies):
@@ -178,6 +184,7 @@ class HeatMaps:
         self.grid = Grid(site, step_m, rssi_1m, exponent)
         self.noise_db, self.floor_dbm = noise_db, floor_dbm
         self.sent = {}          # address -> {signals, p, body, at}
+        self.belief = {}        # address -> {signals, likelihood, p, at}: the filter's, when the site has zones
 
     def update(self, state, now):
         """[(address, content)]: the maps that changed, the heartbeats and the devices that have gone."""
@@ -185,6 +192,10 @@ class HeatMaps:
         proxies = self.grid.proxies
         online = {i for i, name in enumerate(proxies)
                   if name in state.radios and state.radios[name].is_online(now, state.expire_s)}
+        for address in list(self.belief):
+            device = state.devices.get(address)
+            if device is None or now - device.last_heard > GONE_S:
+                del self.belief[address]
         for address in list(self.sent):
             device = state.devices.get(address)
             if device is None or now - device.last_heard > GONE_S:
@@ -200,9 +211,14 @@ class HeatMaps:
             if heard:
                 silent = online - set(heard)
                 key = ({i: rssi for i, (rssi, _) in heard.items()}, silent)
-                if not (last and _same(last["signals"], key)):
-                    p = self.grid.solve(key[0], silent, max(n for _, n in heard.values()),
-                                        self.noise_db, self.floor_dbm)
+                adverts = max(n for _, n in heard.values())
+                if self.grid.motion:
+                    p = self._filtered(address, key, adverts, now)
+                elif not (last and _same(last["signals"], key)):
+                    p = self._solve(key, adverts)
+                else:
+                    p = None        # nothing heard has changed
+                if p is not None:
                     if not last or 0.5 * np.abs(p - last["p"]).sum() > CHANGE:
                         body = dict(self.grid.tables(p),
                                     radios={proxies[i]: round(rssi, 1) for i, rssi in key[0].items()},
@@ -215,6 +231,20 @@ class HeatMaps:
                 last["at"] = now
                 out.append((address, self._content(address, device, last["body"], state.window_s, now)))
         return out
+
+    def _solve(self, key, adverts):
+        return self.grid.solve(key[0], key[1], adverts, self.noise_db, self.floor_dbm)
+
+    def _filtered(self, address, key, adverts, now):
+        """Where the device is now, given also where it was: what is heard is only worked out again when it moves."""
+        b = self.belief.get(address)
+        if b and _same(b["signals"], key):
+            likelihood = b["likelihood"]
+        else:
+            likelihood, b = self._solve(key, adverts), dict(b or {"p": None, "at": now - 1}, signals=key)
+        p = self.grid.motion.step(b["p"], likelihood, now - b["at"])
+        self.belief[address] = dict(b, likelihood=likelihood, p=p, at=now)
+        return p
 
     @staticmethod
     def _content(address, device, body, span, now):

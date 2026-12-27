@@ -41,6 +41,9 @@ file* in the configuration. The app then publishes, for every device, a
 `ble-tracker/heatmap/`. The [svg-data-card](https://github.com/AaronPortCarlson/svg-data-card) has an overlay
 that draws them.
 
+**Zones** in the site file (rooms, stairs, and which lead to which) turn on a filter that follows each device: its
+map can only move the way a person could, so it jumps far less and changes floor by the stairs.
+
 **This first version is rough.** It uses ESPHome proxies only (a mast is ignored), assumes signal falls off
 evenly with distance through walls and floors, and is not calibrated. Expect errors of several metres.
 

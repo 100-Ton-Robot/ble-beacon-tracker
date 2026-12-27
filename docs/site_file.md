@@ -39,6 +39,7 @@ Names are letters, digits, `_` and `-`.
 | `carry_height` | no | Metres above an area's floor at which devices are solved. Default 1 |
 | `origin` | no | [Where the site is](#origin) |
 | `map` | no | [A drawing of the site](#map) |
+| `zones` | no | [Zones](#zones) and which lead to which |
 
 ### Area
 
@@ -47,6 +48,30 @@ Names are letters, digits, `_` and `-`.
 | `name` | yes | Used in heat map messages |
 | `floor` | yes | Height of its floor, `z` units, up positive |
 | `outline` | no | 3 or more `[x, y]` points. Without one the area is everywhere |
+
+### Zones
+
+Rooms, stairs and other places, and the ways between them. With zones, the app filters its heat maps: a device's
+probability moves only between neighbouring cells of a zone, and from one zone to another only where they are
+linked. It is not held absolutely: a small share can turn up anywhere.
+
+```yaml
+zones:
+  - {name: hall,   area: floor1, outline: [[0, 0], [2, 0], [2, 9], [0, 9]], links: [room, stairs]}
+  - {name: room,   area: floor1, outline: [[2, 0], [8, 0], [8, 9], [2, 9]]}
+  - {name: stairs, area: floor1, outline: [[0, 9], [2, 9], [2, 12], [0, 12]], links: [floor2]}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `name` | yes | Not the name of an area |
+| `area` | yes | The area it is in |
+| `outline` | yes | 3 or more `[x, y]` points |
+| `links` | no | Zones it leads to, and areas, meaning their ground outside every zone. A link works both ways |
+
+Zones in different areas are linked where their outlines lie beside or over each other. A cell within 1 m of a
+zone and in none belongs to it, so walls can be left between outlines. Stairs that lie over one another on the
+plan can overlap.
 
 ### Radio
 
