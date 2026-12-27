@@ -48,6 +48,12 @@ class Writer:
             obj["retain"] = True
         self._line(obj)
 
+    def flush(self):
+        """Put what has been written on disk, so that it can be read even if this never closes."""
+        self._f.flush()
+        if self._raw:
+            self._raw.flush()
+
     def close(self):
         self._f.close()
         if self._raw:
@@ -61,19 +67,19 @@ class Writer:
 
 
 def read(path):
-    """Yield the Messages of a recording. A last line cut short (the recorder was killed) is left out."""
+    """Yield the Messages of a recording. A file or last line cut short (the recorder was killed) is read up to there."""
     path = str(path)
     opener = gzip.open if path.endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8", newline="\n") as f:
         try:
             header = json.loads(f.readline())
             ok = header["format"] == FORMAT and header["version"] == 1
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, EOFError):
             ok = False
         if not ok:
             raise RecordingError(f"{path}: not a version 1 recording")
         number = 1
-        for number, line in enumerate(f, 2):
+        for number, line in enumerate(_lines(f), 2):
             if not line.endswith("\n"):
                 return
             try:
@@ -83,3 +89,10 @@ def read(path):
                 yield Message(float(o["t"]), str(o["topic"]), payload, bool(o.get("retain", False)))
             except (ValueError, KeyError, TypeError, AttributeError):
                 raise RecordingError(f"{path}: line {number} is not a message") from None
+
+
+def _lines(f):
+    try:
+        yield from f
+    except EOFError:        # a gzip file that was never closed
+        return

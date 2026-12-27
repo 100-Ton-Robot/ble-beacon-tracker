@@ -21,11 +21,12 @@ def test_default_options_give_the_default_settings():
 
 def test_options():
     s = addon.settings_from({"mast_headings": [{"mast": "mast1", "degrees": 30}], "window_seconds": 3,
-                             "expire_seconds": 90, "keep_days": 0, "prefix": "p", "mast_prefix": "m/{name}",
+                             "expire_seconds": 90, "keep_days": 0, "record_always": True,
+                             "record_min_rssi": -90, "prefix": "p", "mast_prefix": "m/{name}",
                              "proxy_topic": "x/{name}", "record_dir": "/share/a/b/"})
     assert s == Settings(prefix="p", mast_prefix="m/{name}", proxy_topic="x/{name}", window_s=3,
                          expire_seconds=90, mast_headings={"mast1": 30.0}, record_dir="/share/a/b",
-                         record_keep_days=0)
+                         record_keep_days=0, record_always=True, record_min_rssi=-90)
 
 
 @pytest.mark.parametrize("folder", ["/data", "/share", "/share/../data", "relative", "/shared/x"])

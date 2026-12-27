@@ -42,6 +42,9 @@ def parse(argv):
     run.add_argument("--site", help="site file: publish heat maps of where each device is")
     run.add_argument("--record-dir", help="allow recording (started over MQTT), into this folder")
     run.add_argument("--keep-days", type=float, default=Settings.record_keep_days)
+    run.add_argument("--record-min-rssi", type=float, default=Settings.record_min_rssi,
+                     help="record only devices some radio has heard this strongly")
+    run.add_argument("--record-always", action="store_true", help="record from the start")
     run.add_argument("--web", metavar="[HOST:]PORT",
                      help="serve the live table, on 127.0.0.1 unless a host is given. It has no login")
     sub.add_parser("addon", help="run as the Home Assistant add-on")
@@ -72,6 +75,7 @@ def main(argv=None):
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
         settings.mast_prefix, settings.proxy_topic = a.mast_prefix, a.proxy_topic
         settings.record_dir, settings.record_keep_days = a.record_dir, a.keep_days
+        settings.record_min_rssi, settings.record_always = a.record_min_rssi, a.record_always
         settings.site_file = a.site
         from .mqtt import serve
         table = None

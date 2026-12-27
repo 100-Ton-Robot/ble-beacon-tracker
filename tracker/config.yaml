@@ -1,5 +1,5 @@
 name: BLE Beacon Tracker
-version: "0.2.0"
+version: "0.3.0"
 slug: ble_tracker
 description: What Bluetooth LE devices your mast and ESPHome proxies hear, with a bearing from the mast
 url: https://github.com/100-Ton-Robot/ble-beacon-tracker
@@ -25,6 +25,8 @@ options:
   expire_seconds: 60
   record_dir: /share/ble-tracker
   keep_days: 14
+  record_always: false
+  record_min_rssi: -85
   prefix: ble-tracker
   mast_prefix: bletracker/{name}
   proxy_topic: esphome/{name}/sensor/ble/state
@@ -42,6 +44,8 @@ schema:
   expire_seconds: float(5,3600)
   record_dir: str
   keep_days: float(0,3650)
+  record_always: bool
+  record_min_rssi: float(-130,0)
   prefix: str
   mast_prefix: str
   proxy_topic: str

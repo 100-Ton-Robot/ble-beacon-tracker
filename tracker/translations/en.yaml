@@ -30,6 +30,15 @@ configuration:
     description: Under /share. A recording holds the address of every device in range.
   keep_days:
     name: Keep recordings for (days)
+    description: 0 keeps them for ever.
+  record_always:
+    name: Record all the time
+    description: Starts with the app, with a new file each day (UTC).
+  record_min_rssi:
+    name: Record devices heard at (dBm) or stronger
+    description: >-
+      A device is recorded once any radio hears it this strongly, with what was heard of it in the minute before.
+      -130 records everything.
   prefix:
     name: Topic prefix of what the app publishes
   mast_prefix:

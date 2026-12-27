@@ -1,6 +1,6 @@
 # Recording format
 
-A recording holds every input message with its arrival time, so it can be replayed. The
+A recording holds input messages with their arrival times, so it can be replayed. The
 [tracker app](tracker_requirements.md) records in this format and the simulator writes it.
 
 **A recording holds the address of every device that was in range.** Treat a real one as private data.
@@ -25,4 +25,8 @@ Every other line is one MQTT message, in the order it arrived:
 | `payload_b64` | these two | The payload in base64, when it isn't UTF-8 |
 | `retain` | no | `true` for a retained message |
 
-A last line with no newline was cut short and is skipped.
+A last line with no newline was cut short and is skipped, and a gzip file that was never closed is read up to
+where it stops.
+
+The tracker app thins what it records: see [its docs](../tracker/DOCS.md#recording). A mast's buckets within a
+second become one, at the time it was made. Each file starts with the radios' retained `online` messages.

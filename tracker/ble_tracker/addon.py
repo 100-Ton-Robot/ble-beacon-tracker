@@ -33,7 +33,8 @@ def settings_from(options):
             raise OptionsError(f"site_file must be a file under /share, not {site_file!r}")
     s = Settings(mast_headings=headings, record_dir=record_dir, site_file=site_file)
     for option, field in (("window_seconds", "window_s"), ("expire_seconds", "expire_seconds"),
-                          ("keep_days", "record_keep_days"), ("prefix", "prefix"),
+                          ("keep_days", "record_keep_days"), ("record_min_rssi", "record_min_rssi"),
+                          ("record_always", "record_always"), ("prefix", "prefix"),
                           ("mast_prefix", "mast_prefix"), ("proxy_topic", "proxy_topic")):
         if options.get(option) not in (None, ""):
             setattr(s, field, options[option])

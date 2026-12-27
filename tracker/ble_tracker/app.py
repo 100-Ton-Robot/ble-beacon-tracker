@@ -12,7 +12,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -26,7 +26,9 @@ class Settings:
     sensitivity_dbm: float = SENSITIVITY_DBM
     mast_headings: dict = None          # mast name -> compass bearing of its sector 0
     record_dir: str = None              # None: recording is off altogether
-    record_keep_days: float = 14.0
+    record_keep_days: float = 14.0      # 0: for ever
+    record_min_rssi: float = -85.0      # devices never heard this strongly are not recorded
+    record_always: bool = False
     site_file: str = None               # None: no heat maps
 
 
@@ -41,7 +43,7 @@ class App:
         self.parser = Parser(s.mast_prefix, s.proxy_topic)
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
-        self.recorder = Recorder(s.record_dir, s.record_keep_days) if s.record_dir else None
+        self.recorder = Recorder(s.record_dir, s.record_keep_days, s.record_min_rssi, s.record_always) if s.record_dir else None
         self.bad = 0
         self.view = None        # what the live table shows, made by tick()
         self.heatmaps = None
@@ -71,7 +73,7 @@ class App:
             if not events:
                 return
         if self.recorder:
-            self.recorder.write(Message(now, topic, payload, retain))   # bad ones too: they explain faults
+            self.recorder.add(Message(now, topic, payload, retain), events)     # bad ones too
         self.state.add(events, now)
 
     def record(self, command, now):
@@ -134,6 +136,8 @@ class App:
 
     def tick(self, now):
         """Once a second: [(topic, payload, retain)] to publish."""
+        if self.recorder:
+            self.recorder.tick(now)
         devices = self.devices(now)
         status = self.status(now)
         self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,

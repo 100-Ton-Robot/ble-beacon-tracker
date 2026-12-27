@@ -46,10 +46,18 @@ evenly with distance through walls and floors, and is not calibrated. Expect err
 
 ## Recording
 
-Off until you start it, from the table or by publishing `start` (and later `stop`) to `ble-tracker/record`.
-Recordings go to `/share/ble-tracker` and old ones are deleted when a new one starts.
+Off until you start it, from the table or by publishing `start` (and later `stop`) to `ble-tracker/record`, or
+always on with *Record all the time*. Recordings go to `/share/ble-tracker`, one file per day (UTC) and a new one
+after each restart. Files older than *Keep recordings for* are deleted when a new one starts; 0 keeps them all.
 
-**A recording holds the address and name of every Bluetooth device in range, your neighbours' included.** Don't
+A recording is thinned:
+
+- at most one reading a second for each radio (or mast sector) and address; a mast's readings within a second
+  are combined, taking the median signal and the total advert count;
+- only devices that some radio has heard at *Record devices heard at* or stronger. Messages are held for a
+  minute before they are written, so the file is a minute behind and a power cut loses that minute.
+
+**A recording holds the address and name of every device that came close enough, your neighbours' included.** Don't
 publish or send one without thinking about that.
 
 ## MQTT output
