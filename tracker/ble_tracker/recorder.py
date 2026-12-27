@@ -16,7 +16,7 @@ from .inputs import Alive, Heard, Named, Online
 from .recording import Message
 
 PREFIX, SUFFIX = "run-", ".jsonl.gz"
-MAX_BYTES = 200 * 1024 * 1024     # one day's recording stops here, so a flood can't fill the disk
+MAX_BYTES = 200 * 1024 * 1024     # one hour's recording stops here, so a flood can't fill the disk
 HOLD_S = 60.0           # how long a message waits for its device to be heard strongly enough
 HOLD_MAX = 100_000      # messages waiting; past this the oldest are decided early
 FORGET_S = 3600.0       # a device silent this long has to be heard strongly again
@@ -30,8 +30,8 @@ class Recorder:
     def __init__(self, folder, keep_days, min_rssi=-85.0, always=False):
         self.folder, self.keep_days, self.min_rssi = Path(folder), keep_days, min_rssi
         self.wanted = always        # recording is asked for, whether or not a file is open
-        self.writer = self.path = self.day = None
-        self.full = None            # the day whose recording reached MAX_BYTES
+        self.writer = self.path = self.hour = None
+        self.full = None            # the hour whose recording reached MAX_BYTES
         self.retry = self.flush_due = 0.0
         self.held = deque()         # (Message, address or None)
         self.strong = {}            # address -> when last heard, for those heard at min_rssi or stronger
@@ -87,7 +87,7 @@ class Recorder:
         for topic, (first, _) in list(self.buckets.items()):
             if now - first >= 1:
                 self._merge(topic, now)
-        if not self.writer and now >= self.retry and self.full != _day(now):
+        if not self.writer and now >= self.retry and self.full != _hour(now):
             self._open(now)
         while self.held and self.held[0][0].t <= now - HOLD_S:
             self._release()
@@ -145,8 +145,7 @@ class Recorder:
         self._write(message)
 
     def _write(self, message):
-        day = _day(message.t)
-        if self.writer and day > self.day:
+        if self.writer and _hour(message.t) > self.hour:
             self._close()
             self._open(message.t)
         if not self.writer:
@@ -154,8 +153,8 @@ class Recorder:
         try:
             self.writer.write(message)
             if self.path.stat().st_size > MAX_BYTES:
-                log.warning("recording stopped for the day at %d bytes", MAX_BYTES)
-                self.full = self.day
+                log.warning("recording stopped for the hour at %d bytes", MAX_BYTES)
+                self.full = self.hour
                 self._close()
         except OSError as e:
             self._failed(message.t, e)
@@ -169,7 +168,7 @@ class Recorder:
             while path.exists():
                 n += 1
                 path = self.folder / f"{PREFIX}{stamp}-{n}{SUFFIX}"
-            self.writer, self.path, self.day = recording.Writer(path, now), path, _day(now)
+            self.writer, self.path, self.hour = recording.Writer(path, now), path, _hour(now)
             for m in self.online.values():      # so that each file replays on its own
                 self.writer.write(Message(now, m.topic, m.payload, True))
             log.info("recording to %s", path)
@@ -199,8 +198,8 @@ class Recorder:
                 log.info("deleted old recording %s", path)
 
 
-def _day(t):
-    return int(t // 86400)
+def _hour(t):
+    return int(t // 3600)
 
 
 def _dumps(obj):

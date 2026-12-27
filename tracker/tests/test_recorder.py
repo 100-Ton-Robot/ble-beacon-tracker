@@ -79,14 +79,14 @@ def test_mast_buckets_become_one(tmp_path):
     assert json.loads(m.payload)["devs"] == [["AA:BB:CC:DD:EE:01", False, 0, -62, -58, 10, None]]
 
 
-def test_a_file_per_day(tmp_path):
+def test_a_file_per_hour(tmp_path):
     app = make(tmp_path, record_keep_days=0)
-    midnight = (T // 86400 + 1) * 86400
-    app.handle("bletracker/mast1/online", b"online", True, midnight - 100)
-    app.tick(midnight - 100)
-    heard(app, midnight - 1, "AA:BB:CC:DD:EE:01", -60)
-    heard(app, midnight + 1, "AA:BB:CC:DD:EE:01", -60)
-    app.tick(midnight + 100)
+    turn = (T // 3600 + 1) * 3600
+    app.handle("bletracker/mast1/online", b"online", True, turn - 100)
+    app.tick(turn - 100)
+    heard(app, turn - 1, "AA:BB:CC:DD:EE:01", -60)
+    heard(app, turn + 1, "AA:BB:CC:DD:EE:01", -60)
+    app.tick(turn + 100)
     app.close()
     files = sorted(tmp_path.glob("run-*"))
     assert len(files) == 2

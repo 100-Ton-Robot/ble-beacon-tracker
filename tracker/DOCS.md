@@ -47,7 +47,7 @@ evenly with distance through walls and floors, and is not calibrated. Expect err
 ## Recording
 
 Off until you start it, from the table or by publishing `start` (and later `stop`) to `ble-tracker/record`, or
-always on with *Record all the time*. Recordings go to `/share/ble-tracker`, one file per day (UTC) and a new one
+always on with *Record all the time*. Recordings go to `/share/ble-tracker`, one file per hour (UTC) and a new one
 after each restart. Files older than *Keep recordings for* are deleted when a new one starts; 0 keeps them all.
 
 A recording is thinned:

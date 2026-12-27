@@ -33,7 +33,7 @@ configuration:
     description: 0 keeps them for ever.
   record_always:
     name: Record all the time
-    description: Starts with the app, with a new file each day (UTC).
+    description: Starts with the app, with a new file each hour (UTC).
   record_min_rssi:
     name: Record devices heard at (dBm) or stronger
     description: >-
