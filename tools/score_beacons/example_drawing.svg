@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="-20 -20 520 320">
+ <title>Made-up floor plan: two rooms, a chimney and a shed wall. 30 units per metre.</title>
+ <style>
+  .Wall { fill: none; stroke-width: 3 }
+  .Outside { stroke-width: 6 }
+  .Floor { fill: #f4efe6; stroke: none }
+  .Block { fill: #8d4a3b }
+  .Level_Basement { stroke: #9e9e9e }
+  .Level_1 { stroke: #ff0000 }
+  .Level_2 { stroke: #2962ff }
+  .Material_Drywall { stroke-dasharray: 8 3 }
+ </style>
+ <g inkscape:groupmode="layer" inkscape:label="RF">
+  <rect class="Floor Level_2 Material_Hardwood" x="0" y="0" width="360" height="270"/>
+  <rect class="Wall Level_1 Material_Plaster" x="0" y="0" width="180" height="270"/>
+  <rect class="Wall Level_1 Material_Drywall" x="180" y="0" width="180" height="270"/>
+  <rect class="Wall Outside Level_1" x="0" y="0" width="360" height="270"/>
+  <path class="Wall Level_1 Material_Stud_Siding" d="M 450,0 v 120"/>
+  <rect class="Block Level_1 Level_2 Material_Brick" x="171" y="120" width="18" height="18"/>
+ </g>
+</svg>

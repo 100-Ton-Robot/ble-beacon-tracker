@@ -6,6 +6,11 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tools: scoring a beacon run (2026-12-27)
+
+- Added: `tools/score_beacons/`, an offline scorer: hides each beaconing radio in turn and locates it from the others,
+  with walls, solid blocks and floors read from CSS classes in an SVG floor plan.
+
 ### ESPHome proxy package (2026-12-25)
 
 - Added: `proxy/`, a one-entry ESPHome package (Wi-Fi and Ethernet variants) that reports what a board hears to the

@@ -1,0 +1,16 @@
+# Settings for score.py. A copy is saved with each score.
+
+minimum_samples: 3           # seconds of data a listener needs before its median is used
+exclude_from_summary: []     # radios left out of the medians and the drawing, e.g. two side by side
+
+fit:
+  noise_db: 6                # expected scatter of one reading
+  path_loss_exponent: {prior: 2.2, spread: 0.3}
+  radio_offset_spread_db: 5  # how much radios differ in transmit and receive strength
+  loss_scale_spread: 0.25    # how far the fit may scale all wall losses, or all floor losses, from 1
+
+solve:
+  grid_step_m: 0.5
+  margin_m: 5                # the grid extends this far past the outermost radios
+  unknown_strength_spread_db: 8
+  minimum_noise_db: 4

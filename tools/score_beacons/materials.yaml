@@ -1,0 +1,21 @@
+# Numbers for the classes of a drawing's RF layer (see README.md). Losses are dB at 2.4 GHz: rough starting
+# values, not measurements. Levels are [bottom, top] heights in the site file's z units.
+
+default_wall_loss: 6         # an Outside wall with no material of its own
+outside_extra: 4             # added to a wall that is an outside face
+
+levels:
+  Level_Basement: [-2.6, 0.4]
+  Level_1: [0.4, 3.4]
+  Level_2: [3.4, 6.4]
+  Level_Attic: [6.4, 8.4]
+
+materials:
+  Material_Drywall: 3
+  Material_Plaster: 6
+  Material_Stud_Siding: 3
+  Material_Cinder_Block: 12
+  Material_Brick: 10
+  Material_Hardwood: 6
+  Material_Insulated_Ceiling: 5
+  Material_Soil: 25
