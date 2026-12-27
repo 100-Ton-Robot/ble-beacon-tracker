@@ -110,6 +110,15 @@ A web page inside Home Assistant (ingress).
 - A device leaves the table after `expire_seconds` without being heard (default 60).
 - **Turned off with `live_table: false`.** The rest of the app carries on.
 
+## Heard by enough radios (`min_radios`)
+
+A device is shown and published only when it has been heard from at least `min_radios` places in the window.
+Default 1; 2 or 3 leaves out what only one radio picks up.
+
+- A mast is one place, however many of its sectors hear the device.
+- Radios within 1 m of each other in the site file are one place. Without positions, each radio is its own.
+- It applies to the table, `devices`, `heatmap/<ADDR>` and `tracks`. Every reading is still recorded and used.
+
 ## Recording (stage 1)
 
 - Off by default. Started and stopped from the page or over MQTT.
@@ -193,7 +202,7 @@ and a loose prior on `o` with centre `o0` and spread `t`:
 
 - A device's advertised power at 1 m, when it sends one, sets `o0` and narrows `t`.
 - A radio that is online and did **not** hear the device counts too: it makes cells near that radio less
-  likely. The term is the chance of the signal falling below what the radio can hear.
+  likely, by as much as the silence is worth (below).
 - Between mast sectors `o` cancels, so the mast's direction does not depend on the device's strength.
 - **Two heat maps come out.** The *window* map uses one time window's readings alone. A tracker adds these
   up, so the same evidence is never counted twice. The *smoothed* map is for viewing: the previous one is
@@ -201,9 +210,31 @@ and a loose prior on `o` with centre `o0` and spread `t`:
 - Each area is solved 1 m above its floor, over its outline if it has one. Radios at about the same height can
   hardly tell floors apart, and a floor between them weakens signals in a way calibration has to learn.
 
+**Weighting the misses.** A radio can miss a device that is well in range: it may scan only part of the time,
+and it shares its radio with Wi-Fi. So silence is evidence only when the device sent enough adverts for one to
+have been caught. For an online radio `i` that heard nothing in the window:
+
+    P(miss at p) = F_i(p) + (1 - F_i(p)) (1 - c_i)^k
+
+| Symbol | Meaning | Comes from |
+| --- | --- | --- |
+| `F_i(p)` | chance that the signal from `p` is below what the radio can hear | the model above |
+| `c_i` | chance that the radio catches an advert that is strong enough | a default for each radio type, then measured |
+| `k` | adverts the device is expected to have sent in the window | `n` from the radio that heard it most, divided by that radio's `c` |
+
+- With few adverts `(1 - c_i)^k` is near 1 and the miss changes little. With many it is near 0 and the miss
+  counts as "too weak".
+- Starting values: `c` 0.35 for a proxy scanning half the time, 0.9 for a mast sector. These are estimates,
+  chosen low for a proxy so that a miss counts for less when unsure.
+- `c` can be measured: switch on a beacon with a known advert rate and count what each radio catches.
+- The formula treats each advert as a separate chance. Wi-Fi traffic can lose several in a row, another reason
+  not to set `c` high.
+- A reading without `n` counts as one advert.
+- The simulator should model scan time and these misses, so the weighting can be tested.
+
 **Reading it.** The peak is the best guess. The area holding 50 % and 90 % of the probability says how
-sure it is. With one or two proxies the map is a ring or two patches, and it is shown as such, with no
-minimum number of radios.
+sure it is. With one or two proxies the map is a ring or two patches, and it is shown as such. Solving needs no
+minimum number of radios; what is shown can be limited with `min_radios`.
 
 **Honesty check.** Calibration tests that the 90 % area really holds the reference beacon about 90 % of the
 time, and widens `s_i` if not. Walls and bodies affect several radios at once, which makes an unadjusted map
