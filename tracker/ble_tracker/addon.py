@@ -8,6 +8,7 @@ import socket
 import sys
 
 from .app import App, Settings
+from .ha_names import Names
 from .web import LiveTable
 
 OPTIONS = "/data/options.json"
@@ -94,6 +95,9 @@ def main(path=OPTIONS):
         with open(path, encoding="utf-8") as f:
             options = json.load(f)
         app = App(settings_from(options))
+        if options.get("ha_names"):
+            app.names = Names(os.environ.get("SUPERVISOR_TOKEN", ""))
+            app.names.start()
         target, user, password, tls = broker(options, lambda: supervisor_mqtt(
             os.environ.get("SUPERVISOR_SOCKET"), os.environ.get("SUPERVISOR_TOKEN", "")))
     except (OSError, ValueError) as e:      # OptionsError and a bad topic pattern are ValueErrors

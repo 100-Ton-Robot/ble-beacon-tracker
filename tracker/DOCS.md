@@ -32,6 +32,11 @@ A bearing is in degrees from the mast's sector 0 until you give the mast's compa
 
 It comes from a simulated antenna pattern, not a measured one: treat it as rough.
 
+With *Names from Home Assistant* on, a device Home Assistant knows by its Bluetooth address is shown with its
+name there, its area and its device ID, and the `devices` and heat map messages carry them as `ha`. The app
+reads them every 10 minutes and changes nothing. Home Assistant gives an add-on no narrower access than its
+whole API, which this app asks for only for this.
+
 ## Heat maps
 
 Write a [site file](https://github.com/100-Ton-Robot/ble-beacon-tracker/blob/dev/docs/site_file.md) saying where

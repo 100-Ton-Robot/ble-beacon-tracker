@@ -14,8 +14,13 @@ function columns(view) {
   const masts = names.filter((n) => radios[n].type === "mast");
   const out = [
     { id: "address", label: "Address", value: (d) => d.address },
-    { id: "name", label: "Name", value: (d) => d.name || null },
+    { id: "name", label: "Name", value: (d) => (d.ha && d.ha.name) || d.name || null },
   ];
+  // only when Home Assistant's names are in use
+  if ((view.devices || []).some((d) => d.ha)) {
+    out.push({ id: "area", label: "Area", value: (d) => (d.ha && d.ha.area) || null });
+    out.push({ id: "device", label: "Device ID", value: (d) => (d.ha && d.ha.device_id) || null });
+  }
   // hasOwn: a radio's name comes off the network and may be "constructor"
   const at = (object, key) => (Object.hasOwn(object, key) ? object[key] : null);
   for (const mast of masts) {
@@ -65,7 +70,8 @@ function cellText(column, device) {
 function arrange(devices, column, descending, query) {
   const q = query.trim().toLowerCase();
   const out = devices.filter(
-    (d) => !q || d.address.toLowerCase().includes(q) || d.name.toLowerCase().includes(q));
+    (d) => !q || [d.address, d.name, d.ha && d.ha.name, d.ha && d.ha.area]
+      .some((text) => text && text.toLowerCase().includes(q)));
   const way = descending ? -1 : 1;
   out.sort((a, b) => {
     const x = column.value(a), y = column.value(b);

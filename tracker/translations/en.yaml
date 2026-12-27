@@ -2,6 +2,10 @@ configuration:
   live_table:
     name: Live table
     description: The web page. Off leaves the rest of the app running.
+  ha_names:
+    name: Names from Home Assistant
+    description: >-
+      Show the name, area and device ID Home Assistant has for a Bluetooth address, in the table and the messages.
   mast_headings:
     name: Mast headings
     description: >-

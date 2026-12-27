@@ -12,7 +12,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -44,6 +44,7 @@ class App:
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.bad = 0
+        self.names = None       # ha_names.Names, when the add-on is told to use Home Assistant's
         self.view = None        # what the live table shows, made by tick()
         self.heatmaps = None
         self._grid_due = 0.0
@@ -103,6 +104,8 @@ class App:
                  "radios": {radio if sector is None else f"{radio}/{sector}": round(rssi, 1)
                             for (radio, sector), (rssi, _) in sorted(signals.items(), key=lambda kv: str(kv[0]))},
                  "masts": {}}
+            if self.names and self.names.get(address):
+                d["ha"] = self.names.get(address)
             for mast, listening in masts:
                 heard = {s: v for (radio, s), v in signals.items() if radio == mast and s is not None}
                 b = None
@@ -156,8 +159,10 @@ class App:
             # Retained, but sent again now and then: one sent before the broker was reached is lost
             out.append((f"{prefix}/grid", dumps(self.heatmaps.grid.message()), True))
             self._grid_due = now + 30
-        out += [(f"{prefix}/heatmap/{address.replace(':', '')}", dumps(content), False)
-                for address, content in self.heatmaps.update(self.state, now)]
+        for address, content in self.heatmaps.update(self.state, now):
+            ha = self.names and self.names.get(address)
+            out.append((f"{prefix}/heatmap/{address.replace(':', '')}",
+                        dumps(dict(content, ha=ha) if ha else content), False))
         return out
 
     def offline(self):
