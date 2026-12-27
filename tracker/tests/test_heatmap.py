@@ -108,6 +108,28 @@ def test_a_wide_spread_is_sent_in_coarser_cells():
     assert sum(t["size"][0] * t["size"][1] for t in fields["tables"]) <= MAX_TABLE_CELLS
 
 
+def test_the_window_and_the_cell_size():
+    site = load_site(SITE)
+    ux, uy = abs(site.units[0]), abs(site.units[1])
+    window = (-100 / ux, -50 / uy, 200 / ux, 100 / uy)      # 200 x 100 m round everything
+    grid = Grid(site, None, -65, 2.2, window)
+    assert grid.start[0] - grid.step[0] / 2 == pytest.approx(window[0])
+    assert grid.shape[2] * grid.step_m == pytest.approx(200, abs=grid.step_m)
+    assert np.prod(grid.shape) == pytest.approx(5000, rel=0.15)
+    assert Grid(site, 2.0, -65, 2.2, window).step_m == 2.0
+    tiny = Grid(site, None, -65, 2.2, (1000 / ux, 1000 / uy, 1, 1))     # the radios still fit
+    assert tiny.start[0] - tiny.step[0] / 2 == pytest.approx(min(r.x for r in site.radios.values()))
+
+
+def test_the_add_on_reads_the_window():
+    s = settings_from({"grid_window": "430 680 1700 670", "grid_step_m": 1})
+    assert s.grid_window == (430, 680, 1700, 670) and s.grid_step_m == 1
+    assert settings_from({"grid_window": " "}).grid_window is None
+    for bad in ("1 2 3", "0 0 -1 5", "a b c d", "0 0 nan 5"):
+        with pytest.raises(OptionsError):
+            settings_from({"grid_window": bad})
+
+
 def test_boxes_round_each_patch_without_overlapping():
     mask = np.zeros((6, 8), bool)
     mask[0, 0] = mask[1, 1] = True      # joined at a corner

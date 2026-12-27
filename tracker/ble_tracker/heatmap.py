@@ -17,7 +17,9 @@ SAME_DB = 1.0           # nothing is worked out again until a signal moves more 
 HELD = 0.99             # the share of the probability the tables hold
 MAX_TABLE_CELLS = 1024
 MAX_GRID_CELLS = 200_000    # a huge site gets coarser cells rather than filling the memory
-MARGIN_M = 5.0          # the grid reaches this far past the outermost radios
+MARGIN_M = 5.0          # without a window, the grid reaches this far past the outermost radios
+MIN_STEP_M = 0.5        # the finest cell chosen from the size of the grid
+AUTO_CELLS = 5000       # ...which aims at about this many cells, all areas together
 OFFSET_SPREAD_DB = 8.0  # how much stronger or weaker a device may be than the reference
 CATCH = 0.35            # chance that a proxy catches an advert that is strong enough
 
@@ -88,7 +90,9 @@ class Grid:
 
     motion = None       # which cell can be reached from which, when the site has zones
 
-    def __init__(self, site, step_m, rssi_1m, exponent):
+    def __init__(self, site, step_m, rssi_1m, exponent, window=None):
+        """step_m None: chosen from the size. window (x, y, width, height), your units: what the grid covers,
+        stretched to take in any radio outside it; None: the radios and a margin round them."""
         self.areas = list(site.areas)
         self.proxies = [name for name, r in site.radios.items() if r.type == "proxy"]
         if not self.proxies:
@@ -96,13 +100,22 @@ class Grid:
         ux, uy = abs(site.units[0]), abs(site.units[1])
         xs = [r.x for r in site.radios.values()]
         ys = [r.y for r in site.radios.values()]
-        width = max(xs) - min(xs) + 2 * MARGIN_M / ux
-        height = max(ys) - min(ys) + 2 * MARGIN_M / uy
-        step_m = max(step_m, math.sqrt(width * ux * height * uy * len(self.areas) / MAX_GRID_CELLS))
-        self.step = (step_m / ux, step_m / uy)          # your units
+        if window:
+            x, y, w, t = window
+            left, right = min(x, *xs), max(x + w, *xs)
+            top, bottom = min(y, *ys), max(y + t, *ys)
+        else:
+            left, right = min(xs) - MARGIN_M / ux, max(xs) + MARGIN_M / ux
+            top, bottom = min(ys) - MARGIN_M / uy, max(ys) + MARGIN_M / uy
+        width, height = right - left, bottom - top
+        total = width * ux * height * uy * len(self.areas)      # square metres, all areas
+        if step_m is None:
+            step_m = max(MIN_STEP_M, round(math.sqrt(total / AUTO_CELLS), 1))
+        self.step_m = max(step_m, math.sqrt(total / MAX_GRID_CELLS))
+        self.step = (self.step_m / ux, self.step_m / uy)        # your units
         columns = math.ceil(width / self.step[0])
         rows = math.ceil(height / self.step[1])
-        self.start = (min(xs) - MARGIN_M / ux + self.step[0] / 2, min(ys) - MARGIN_M / uy + self.step[1] / 2)
+        self.start = (left + self.step[0] / 2, top + self.step[1] / 2)
         self.shape = (len(self.areas), rows, columns)
 
         x, y = np.meshgrid(self.start[0] + self.step[0] * np.arange(columns),
@@ -191,8 +204,9 @@ class Grid:
 class HeatMaps:
     """Which devices have a map, and when each is due to be sent again."""
 
-    def __init__(self, site, step_m=0.5, rssi_1m=-65.0, exponent=2.2, noise_db=6.0, floor_dbm=-95.0):
-        self.grid = Grid(site, step_m, rssi_1m, exponent)
+    def __init__(self, site, step_m=None, rssi_1m=-65.0, exponent=2.2, noise_db=6.0, floor_dbm=-95.0,
+                 window=None):
+        self.grid = Grid(site, step_m, rssi_1m, exponent, window)
         self.fixed = {address: self.grid.at(d.area, d.x, d.y) for address, d in site.devices.items()}
         self.noise_db, self.floor_dbm = noise_db, floor_dbm
         self.sent = {}          # address -> {signals, p, body, at}

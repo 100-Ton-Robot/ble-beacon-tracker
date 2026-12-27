@@ -2,6 +2,7 @@
 import http.client
 import json
 import logging
+import math
 import os
 import posixpath
 import socket
@@ -22,6 +23,19 @@ class OptionsError(ValueError):
     pass
 
 
+def _window(text):
+    """'x y width height', as an SVG viewBox is written, -> a tuple, or None when empty."""
+    if not (text or "").strip():
+        return None
+    try:
+        x, y, width, height = (float(v) for v in text.replace(",", " ").split())
+    except ValueError:
+        x = y = width = height = math.nan
+    if not (all(map(math.isfinite, (x, y, width, height))) and width > 0 and height > 0):
+        raise OptionsError(f"grid_window must be 'x y width height' with width and height above 0, not {text!r}")
+    return x, y, width, height
+
+
 def settings_from(options):
     record_dir = posixpath.normpath(options.get("record_dir") or "/share/ble-tracker")
     if not record_dir.startswith("/share/"):
@@ -32,7 +46,8 @@ def settings_from(options):
         site_file = posixpath.normpath(site_file)
         if not site_file.startswith("/share/"):
             raise OptionsError(f"site_file must be a file under /share, not {site_file!r}")
-    s = Settings(mast_headings=headings, record_dir=record_dir, site_file=site_file)
+    s = Settings(mast_headings=headings, record_dir=record_dir, site_file=site_file,
+                 grid_window=_window(options.get("grid_window")), grid_step_m=options.get("grid_step_m") or None)
     for option, field in (("window_seconds", "window_s"), ("expire_seconds", "expire_seconds"),
                           ("keep_days", "record_keep_days"), ("record_min_rssi", "record_min_rssi"),
                           ("record_always", "record_always"), ("prefix", "prefix"),

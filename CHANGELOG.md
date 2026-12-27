@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.7.0: heat map window and cell size (2026-12-27)
+
+- Added: add-on options `grid_window` (the part of the plan heat maps cover, "x y width height") and `grid_step_m`.
+- Changed: without a cell size it is chosen from the size of the grid, 0.5 m or more. With cells over 0.5 m the
+  filter leaves a cell less often, so a device spreads as fast in metres as before.
+
 ### Tools: scoring a beacon run (2026-12-27)
 
 - Added: `tools/score_beacons/`, an offline scorer: hides each beaconing radio in turn and locates it from the others,

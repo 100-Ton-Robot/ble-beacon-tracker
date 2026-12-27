@@ -46,6 +46,11 @@ file* in the configuration. The app then publishes, for every device, a
 `ble-tracker/heatmap/`. The [svg-data-card](https://github.com/AaronPortCarlson/svg-data-card) has an overlay
 that draws them.
 
+A device can only be shown inside the grid the maps are worked out on. By default that is the radios and 5 m
+round them. To cover something else, such as what your map card shows, give *Heat map window* as
+`x y width height` in the site file's units, the same form as an SVG `viewBox`. It is stretched to take in any radio
+outside it. *Heat map cell size* is chosen from the size unless you set it.
+
 **Zones** in the site file (rooms, stairs, and which lead to which) turn on a filter that follows each device: its
 map can only move the way a person could, so it jumps far less and changes floor by the stairs.
 

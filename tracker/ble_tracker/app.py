@@ -12,7 +12,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -30,6 +30,8 @@ class Settings:
     record_min_rssi: float = -85.0      # devices never heard this strongly are not recorded
     record_always: bool = False
     site_file: str = None               # None: no heat maps
+    grid_window: tuple = None           # (x, y, width, height), site units; None: round the radios
+    grid_step_m: float = None           # heat map cell size; None: from the size of the grid
 
 
 def dumps(obj):
@@ -55,7 +57,7 @@ class App:
             from .site import load_site
             site = load_site(s.site_file)
             fixed = site.devices
-            self.heatmaps = HeatMaps(site, floor_dbm=s.sensitivity_dbm)
+            self.heatmaps = HeatMaps(site, s.grid_step_m, floor_dbm=s.sensitivity_dbm, window=s.grid_window)
         self.recorder = Recorder(s.record_dir, s.record_keep_days, s.record_min_rssi, s.record_always,
                                  fixed) if s.record_dir else None
         self._solved = {}       # (address, mast) -> (heard, listening, Bearing) as last worked out

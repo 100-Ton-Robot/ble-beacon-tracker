@@ -25,6 +25,14 @@ configuration:
     description: >-
       A file under /share saying where the proxies are. With one, the app publishes heat maps of where each
       device probably is.
+  grid_window:
+    name: Heat map window
+    description: >-
+      The part of the plan heat maps cover, as "x y width height" in the site file's units (the same form as an
+      SVG viewBox). Empty covers the radios and 5 m round them.
+  grid_step_m:
+    name: Heat map cell size (metres)
+    description: Empty chooses it from the size of the window, 0.5 m or more.
   window_seconds:
     name: Averaging window (seconds)
   expire_seconds:

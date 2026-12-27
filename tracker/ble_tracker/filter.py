@@ -9,7 +9,8 @@ import math
 import numpy as np
 
 HOPS_PER_S = 1.0        # moves of one cell tried each second
-STAY = 0.5              # share that stays in its cell at each move
+STAY = 0.5              # share that stays in its cell at each move, with cells of CELL_M
+CELL_M = 0.5            # bigger cells are left less often, so a device spreads as fast in metres
 WEIGHT = 0.5            # how much one second's signals count: seconds a few apart say much the same thing
 LEAK = 1e-3             # share a second that can turn up anywhere
 MAX_HOPS = 40           # after a long silence; the leak does the rest
@@ -89,6 +90,7 @@ class Motion:
         self.target = np.concatenate(targets)
         self.ways = np.bincount(self.source, minlength=index.size)
         self.shape = grid.shape
+        self.stay = 1 - (1 - STAY) * min(1.0, (CELL_M / grid.step_m) ** 2)
         self.anywhere = grid.allowed.ravel() / grid.allowed.sum()
         self.member = member
 
@@ -97,7 +99,7 @@ class Motion:
         flat = p.ravel().astype(np.float64)
         stuck = self.ways == 0
         for _ in range(min(math.ceil(seconds * HOPS_PER_S), MAX_HOPS)):
-            out = flat * np.where(stuck, 0, 1 - STAY)
+            out = flat * np.where(stuck, 0, 1 - self.stay)
             flat = flat - out + np.bincount(self.target, out[self.source] / self.ways[self.source], flat.size)
         leak = 1 - (1 - LEAK) ** seconds
         return ((1 - leak) * flat + leak * self.anywhere).reshape(self.shape)
