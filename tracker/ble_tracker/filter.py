@@ -32,6 +32,8 @@ def _distance(x, y, outline):
 class Motion:
     """Which cell can be reached from which, for one site's grid."""
 
+    weight = WEIGHT
+
     def __init__(self, site, grid, x, y, inside):
         areas = list(site.areas)
         zones = list(site.zones.values())
@@ -108,6 +110,6 @@ class Motion:
         """The probability after `seconds` and one look at the signals. p None: nothing known before."""
         if p is None:
             return likelihood
-        out = self.move(p, seconds) * np.power(likelihood, min(WEIGHT * seconds, 1.0), dtype=np.float64)
+        out = self.move(p, seconds) * np.power(likelihood, min(self.weight * seconds, 1.0), dtype=np.float64)
         total = out.sum()
         return (out / total).astype(np.float32) if total > 0 else likelihood

@@ -50,7 +50,7 @@ def settings_from(options):
                  grid_window=_window(options.get("grid_window")), grid_step_m=options.get("grid_step_m") or None)
     for option, field in (("window_seconds", "window_s"), ("expire_seconds", "expire_seconds"),
                           ("keep_days", "record_keep_days"), ("record_min_rssi", "record_min_rssi"),
-                          ("record_always", "record_always"), ("prefix", "prefix"),
+                          ("record_always", "record_always"), ("prefix", "prefix"), ("filter_weight", "filter_weight"),
                           ("mast_prefix", "mast_prefix"), ("proxy_topic", "proxy_topic")):
         if options.get(option) not in (None, ""):
             setattr(s, field, options[option])

@@ -6,6 +6,10 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.9.0: filter weighting (2026-12-28)
+
+- Added: add-on option `filter_weight`, how much each second of signals counts in the grid filter. Default 0.5.
+
 ### Tracker 0.8.2: CSV export and pause (2026-12-28)
 
 - Added: **Export to CSV** saves the table as shown (filter and sort order), with every matching device.

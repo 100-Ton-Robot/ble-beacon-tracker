@@ -62,6 +62,9 @@ outside it. *Heat map cell size* is chosen from the size unless you set it.
 **Zones** in the site file (rooms, stairs, and which lead to which) turn on a filter that follows each device: its
 map can only move the way a person could, so it jumps far less and changes floor by the stairs.
 
+*Filter weighting* sets how much each second of signals counts against where the device could have got to: nearer
+1 follows the radios sooner and jumps more, nearer 0.05 is steadier and slower. Empty is 0.5.
+
 **This first version is rough.** It uses ESPHome proxies only (a mast is ignored), assumes signal falls off
 evenly with distance through walls and floors, and is not calibrated. Expect errors of several metres.
 

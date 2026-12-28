@@ -109,3 +109,8 @@ def test_image_is_pinned():
     lines = (TRACKER / "requirements.txt").read_text().replace("\\\n", " ").splitlines()
     packages = [line for line in lines if line and not line.startswith("#")]
     assert len(packages) == 3 and all("==" in p and "--hash=sha256:" in p for p in packages)
+
+
+def test_filter_weight():
+    assert addon.settings_from({"filter_weight": 0.2}).filter_weight == 0.2
+    assert addon.settings_from({}).filter_weight is None

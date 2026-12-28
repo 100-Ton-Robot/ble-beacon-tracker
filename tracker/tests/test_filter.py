@@ -76,3 +76,19 @@ def test_bad_device():
     for device in ({"address": "x", "area": "ground"}, {"address": "AA:BB:CC:DD:EE:FF", "area": "attic"}):
         with pytest.raises(SiteError):
             parse_site(dict(SITE, devices=[dict(device, x=0, y=0, z=0)]))
+
+
+def test_a_lower_weight_holds_on_longer():
+    from ble_tracker.app import App, Settings
+    grid = HeatMaps(parse_site(SITE)).grid
+    west = np.where(grid.motion.member[0, 0], 1.0, 1e-3)
+    west = np.stack([west, np.full(west.shape, 1e-3)])
+    east = np.stack([west[0][:, ::-1], west[1]])
+    moved = []
+    for weight in (0.05, 1.0):
+        grid.motion.weight = weight
+        p = (west / west.sum()).astype(np.float32)
+        for _ in range(5):
+            p = grid.motion.step(p, (east / east.sum()).astype(np.float32), 1)
+        moved.append(p[0][grid.motion.member[0, 1]].sum())
+    assert moved[0] < moved[1]
