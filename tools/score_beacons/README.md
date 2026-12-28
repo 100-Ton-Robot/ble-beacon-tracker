@@ -4,6 +4,8 @@ How well can radios at known places locate a beacon? `score.py` takes a recordin
 a time, hides each in turn, locates it from the others and reports the error. Use it to compare drawings, materials
 and settings before trusting positions.
 
+To compare models on walks to known spots, use [`strategies.py`](STRATEGIES.md).
+
 It is an offline experiment, not part of the tracker app, and its formula is a simplified form of the one in
 [`docs/tracker_requirements.md`](../../docs/tracker_requirements.md) (proxies only, no antenna patterns).
 
