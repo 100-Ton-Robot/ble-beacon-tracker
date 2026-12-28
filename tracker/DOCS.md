@@ -5,6 +5,9 @@ proxies, or both. For each device you get its signal strength at every radio and
 is in. It goes to a live table and out over MQTT. With a site file it also publishes a heat map of where each
 device probably is.
 
+The site file, MQTT messages, heat map and recording formats come installed with the app: *Open web UI →
+Help*. The GitHub links below are the newest versions, for reading before you install.
+
 ## What you need
 
 - An MQTT broker. With the **Mosquitto** add-on there is nothing to set: the app takes the broker from Home

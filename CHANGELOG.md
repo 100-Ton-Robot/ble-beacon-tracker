@@ -6,6 +6,11 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.10.0: Help page (2026-12-28)
+
+- Added: a **Help** page in the web UI with the site file, MQTT message, heat map and recording format docs.
+- Changed: the app's Home Assistant info page no longer has links that lead nowhere there.
+
 ### Tracker 0.9.0: filter weighting (2026-12-28)
 
 - Added: add-on option `filter_weight`, how much each second of signals counts in the grid filter. Default 0.5.

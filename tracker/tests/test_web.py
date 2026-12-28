@@ -73,6 +73,7 @@ def test_turned_off(table):
     status, _, body = fetch(table, "/")
     assert status == 200 and b"live_table: false" in body
     assert fetch(table, "/api/state")[0] == fetch(table, "/app.js")[0] == 404
+    assert b"help.html" in body and fetch(table, "/help.html")[0] == fetch(table, "/style.css")[0] == 200
     assert fetch(table, "/api/record", b"start", {POST_HEADER: "1"})[0] == 404
 
 
@@ -80,6 +81,7 @@ def test_turned_off(table):
 def test_only_allowed_clients(table):
     assert fetch(table, "/")[0] == 403
     assert fetch(table, "/api/state")[0] == 403
+    assert fetch(table, "/help.html")[0] == 403          # reached through Home Assistant's login only
     assert fetch(table, "/api/record", b"start", {POST_HEADER: "1"})[0] == 403
 
 

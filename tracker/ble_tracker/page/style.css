@@ -31,3 +31,9 @@ th { position: sticky; top: 0; background: var(--head); vertical-align: bottom; 
 th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: pre; }
 td.number { text-align: right; font-variant-numeric: tabular-nums; }
 td bdi { display: inline-block; max-width: 22em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+a { color: inherit; }
+body.help { max-width: 60em; margin: 0 auto; line-height: 1.5; }
+.help section { border-top: 1px solid var(--line); margin-top: 32px; overflow-wrap: break-word; }
+.help table { display: block; width: auto; max-width: 100%; overflow-x: auto; }
+.help th, .help td { position: static; white-space: normal; vertical-align: top; overflow-wrap: normal; }
+.help pre { background: var(--head); padding: 8px; border-radius: 4px; overflow-x: auto; }

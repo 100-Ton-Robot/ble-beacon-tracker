@@ -14,7 +14,10 @@ PAGE = Path(__file__).parent / "page"
 FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/app.js": ("app.js", "text/javascript; charset=utf-8"),
          "/table.js": ("table.js", "text/javascript; charset=utf-8"),
-         "/style.css": ("style.css", "text/css; charset=utf-8")}
+         "/style.css": ("style.css", "text/css; charset=utf-8"),
+         "/help.html": ("help.html", "text/html; charset=utf-8")}
+# Served with the live table off too: they hold nothing about any device
+ALWAYS = ("/help.html", "/style.css")
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                                "base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
@@ -25,7 +28,8 @@ HEADERS = {
 # A page from somewhere else can't set this header on a request here, so it can't start a recording
 POST_HEADER = "X-BLE-Tracker"
 OFF = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>BLE tracker</title>'
-       b"<p>The live table is turned off (<code>live_table: false</code>). The app is still running.</p></html>")
+       b"<p>The live table is turned off (<code>live_table: false</code>). The app is still running.</p>"
+       b'<p><a href="help.html">Help</a></p></html>')
 log = logging.getLogger(__name__)
 
 
@@ -96,7 +100,7 @@ class _Handler(BaseHTTPRequestHandler):
         path = self._path()
         if path is None:
             return
-        if not self.live.enabled:
+        if not self.live.enabled and path not in ALWAYS:
             if path == "/":
                 return self._send(200, OFF, FILES["/"][1])
         elif path == "/api/state":
