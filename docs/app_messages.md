@@ -33,6 +33,7 @@ devices (more than 2000) or radios. After the app has gone, the message is only 
 | Field | Meaning |
 | --- | --- |
 | `name` | Advertised name, or empty |
+| `kind` | `public`, `static`, `private`, `non-resolvable` or `reserved`, with `likely ` when no radio says the address type; `fixed (seen 2 h)` once heard longer than addresses change |
 | `ha` | `{device_id, name, area}` from Home Assistant; absent when it doesn't know the address or isn't asked |
 | `random` | Random (true) or public address; null when only proxies hear it |
 | `last_heard` | Seconds since the Unix epoch. A device goes 60 s after this (a setting) |

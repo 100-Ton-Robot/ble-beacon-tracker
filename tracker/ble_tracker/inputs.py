@@ -90,8 +90,11 @@ class Parser:
         if m and not retain:
             d = _json(payload)
             # n: how many adverts `rssi` stands for (the ESPHome package sends their median once a second)
+            random_ = d.get("random")       # absent from proxies that don't say
+            if random_ is not None and not isinstance(random_, bool):
+                raise BadMessage("bad address type")
             return [Heard(m["name"], None, _address(d.get("address")), _rssi(d.get("rssi")), _count(d.get("n", 1)),
-                          name=_name(d.get("name", "")))]
+                          random_, name=_name(d.get("name", "")))]
         return []
 
     def _bucket(self, radio, sector, d):

@@ -27,6 +27,7 @@ esp32_ble_tracker:
               it = windows.emplace(x.address_uint64(),
                                    std::make_tuple(millis(), std::vector<int8_t>(), std::string())).first;
             }
+            id(ble_tracker_windows_type)[x.address_uint64()] = static_cast<uint8_t>(x.get_address_type());
             auto &samples = std::get<1>(it->second);
             if (samples.size() < max_samples)
               samples.push_back(x.get_rssi());
@@ -38,6 +39,9 @@ bluetooth_proxy:
 
 globals:
   # address -> (window start ms, RSSI samples, name)
+  # address -> 0 public, 1 random (2, 3: the same, resolved from a private one)
+  - id: ble_tracker_windows_type
+    type: std::map<uint64_t, uint8_t>
   - id: ble_tracker_windows
     type: std::map<uint64_t, std::tuple<uint32_t, std::vector<int8_t>, std::string>>
 
@@ -69,6 +73,8 @@ interval:
               root["rssi"] = rssi;
               root["name"] = name;
               root["n"] = n;
+              root["random"] = (id(ble_tracker_windows_type)[a] & 1) != 0;
             });
+            id(ble_tracker_windows_type).erase(a);
             it = windows.erase(it);
           }

@@ -15,6 +15,8 @@ function columns(view) {
   const out = [
     { id: "address", label: "Address", value: (d) => d.address },
     { id: "name", label: "Name", value: (d) => (d.ha && d.ha.name) || d.name || null },
+    { id: "kind", label: "Address kind", title: "Whether the address is likely to stay the same",
+      value: (d) => d.kind || null },
   ];
   // only when Home Assistant's names are in use
   if ((view.devices || []).some((d) => d.ha)) {

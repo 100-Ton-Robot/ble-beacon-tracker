@@ -8,11 +8,12 @@ from dataclasses import dataclass
 
 from .bearing import SENSITIVITY_DBM, BearingSolver
 from .inputs import BadMessage, Parser
+from .kind import Kinds
 from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -46,6 +47,7 @@ class App:
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.bad = 0
+        self.kinds = Kinds()
         self.names = None       # ha_names.Names, when the add-on is told to use Home Assistant's
         self.view = None        # what the live table shows, made by tick()
         self.heatmaps = None
@@ -99,6 +101,7 @@ class App:
         headings = self.settings.mast_headings or {}
         masts = [(n, self.state.listening(n, now)) for n, r in self.state.radios.items() if r.type == "mast"]
         out, solved = [], {}
+        self.kinds.forget(now)
         for address, device in sorted(self.state.devices.items()):
             signals = self.state.signals(device, now)
             d = {"address": address, "name": device.name, "random": device.random,
@@ -106,6 +109,7 @@ class App:
                  "radios": {radio if sector is None else f"{radio}/{sector}": round(rssi, 1)
                             for (radio, sector), (rssi, _) in sorted(signals.items(), key=lambda kv: str(kv[0]))},
                  "masts": {}}
+            d["kind"] = self.kinds.of(address, device.random, device.last_heard)
             if self.names and self.names.get(address):
                 d["ha"] = self.names.get(address)
             for mast, listening in masts:
