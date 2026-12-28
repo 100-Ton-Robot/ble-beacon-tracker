@@ -24,7 +24,7 @@ input { min-width: 16em; }
 .scroll { overflow: auto; max-height: calc(100vh - 140px); }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
-th { position: sticky; top: 0; background: var(--head); }
-th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+th { position: sticky; top: 0; background: var(--head); vertical-align: bottom; }
+th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: pre-line; }
 td.number { text-align: right; font-variant-numeric: tabular-nums; }
 td bdi { display: inline-block; max-width: 22em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }

@@ -13,7 +13,7 @@ from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 

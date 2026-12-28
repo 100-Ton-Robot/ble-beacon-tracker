@@ -20,8 +20,8 @@ function columns(view) {
   ];
   // only when Home Assistant's names are in use
   if ((view.devices || []).some((d) => d.ha)) {
-    out.push({ id: "area", label: "Area", value: (d) => (d.ha && d.ha.area) || null });
-    out.push({ id: "device", label: "Device ID", value: (d) => (d.ha && d.ha.device_id) || null });
+    out.push({ id: "area", label: "Home Assistant\nArea", value: (d) => (d.ha && d.ha.area) || null });
+    out.push({ id: "device", label: "Home Assistant\nDevice ID", value: (d) => (d.ha && d.ha.device_id) || null });
   }
   // hasOwn: a radio's name comes off the network and may be "constructor"
   const at = (object, key) => (Object.hasOwn(object, key) ? object[key] : null);

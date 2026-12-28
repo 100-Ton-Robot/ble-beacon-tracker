@@ -6,6 +6,10 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.8.1: Home Assistant column headings (2026-12-28)
+
+- Changed: the area and device ID columns say "Home Assistant" above the heading.
+
 ### Tracker 0.8.0: address kind (2026-12-27)
 
 - Added: an address kind for each device (public, static, private ...), from the address type the proxy package

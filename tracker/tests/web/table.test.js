@@ -25,7 +25,7 @@ const order = (id, descending, query = "") =>
   arrange(view.devices, col(id), descending, query).map((d) => d.address.slice(-1)).join("");
 
 test("columns: masts and their three sectors first, then proxies", () => {
-  assert.deepStrictEqual(cols.map((c) => c.label), ["Address", "Name", "mast1 bearing", "mast2 bearing",
+  assert.deepStrictEqual(cols.map((c) => c.label), ["Address", "Name", "Address kind", "mast1 bearing", "mast2 bearing",
     "mast1 S0", "mast1 S1", "mast1 S2", "mast2 S0", "mast2 S1", "mast2 S2", "proxy_2", "proxy_10",
     "Strongest", "Last heard"]);
   assert.match(col("bearing:mast1").title, /from sector 0/);
