@@ -113,6 +113,78 @@ is on; without zones, it is the only one of the two that steadies the map.
 A window that shortened when the signals changed sharply was tried on the same walks and was no better than a fixed
 5 s window, so there is no such setting.
 
+## Broker setup with EMQX
+
+Optional. The app works with any MQTT broker without this. These rules give each client only the topics it needs,
+on EMQX 5 or newer (for example the Home Assistant EMQX add-on). They follow the topics in this version's code and
+EMQX's documentation, but have **not been run against a live broker**: try them where a mistake won't hurt.
+
+**Before you start:** the last rule denies everything not allowed above it. On a broker that other things use, add
+rules for them first, or they stop working.
+
+### 1. Users
+
+In the EMQX dashboard, under *Access Control → Authentication*, create *Password-Based*, *Built-in Database*, and
+add one user for each client:
+
+| User name | Used by |
+| --- | --- |
+| `ble_tracker` | this app: set it as *MQTT user name*, with *MQTT broker host* and password |
+| the board's ESPHome `name`, one for each | each proxy, in its `mqtt:` block |
+| `mast1`, one for each mast | that mast's `mqtt:` block; the same as its mast name |
+| `homeassistant` | Home Assistant's MQTT integration, which the map card reads through |
+
+Adding authentication turns away every client that has no user here.
+
+### 2. Access rules
+
+Under *Access Control → Authorization*, open the *File* source and put these at the top of the rules, keeping the
+lines EMQX already has for its dashboard and `$SYS` topics. Remove the final `{allow, all}.`
+
+```erlang
+%% The tracker app: reads what the radios send and the record command, writes its own messages
+{allow, {username, "ble_tracker"}, subscribe, [
+    "bletracker/+/online", "bletracker/+/+/online", "bletracker/+/+/rssi", "bletracker/+/+/adv/+",
+    "esphome/+/sensor/ble/state", "ble-tracker/record"]}.
+{allow, {username, "ble_tracker"}, publish, ["ble-tracker/#"]}.
+
+%% Home Assistant: everything, as it usually needs
+{allow, {username, "homeassistant"}, all, ["#"]}.
+
+%% Each mast: its own topics. One pair of lines for each mast
+{allow, {username, "mast1"}, all, ["bletracker/mast1/#", "mast1/#"]}.
+
+%% Each ESPHome board, its user name being its ESPHome name: only its own topics
+{allow, all, publish, ["esphome/${username}/#", "${username}/#", "esphome/discover/${username}"]}.
+{allow, all, subscribe, ["${username}/#", "esphome/discover", "esphome/ping/${username}"]}.
+
+{deny, all}.
+```
+
+Rules are read from the top and the first match wins. If a mast's ESPHome `name` differs from its mast name, put
+that name in place of `mast1/#`. If you changed *Topic prefix*, *Mast topic pattern* or *Proxy topic pattern*,
+or the `topic_prefix` of a board, change the topics to match.
+
+### 3. Deny what no rule covers
+
+Set *No Match* to `deny` in the authorization settings. In the Home Assistant EMQX add-on this can also go in its
+configuration:
+
+```yaml
+env_vars:
+  - name: EMQX_AUTHORIZATION__NO_MATCH
+    value: deny
+```
+
+### 4. Check
+
+- The app's table shows every radio online, and its log has no refused connection.
+- With a site file, heat maps still arrive on your map.
+- A board's user can't read others: subscribing to `ble-tracker/devices` with it gets nothing.
+
+The `devices` and heat map messages hold the addresses of everyone nearby, so give out read access to
+`ble-tracker/#` sparingly.
+
 ## Recording
 
 Off until you start it, from the table or by publishing `start` (and later `stop`) to `ble-tracker/record`, or

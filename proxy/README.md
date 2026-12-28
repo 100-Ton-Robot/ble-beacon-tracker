@@ -61,4 +61,5 @@ out of a given second. `timestamp` means little without a `time:` component; the
 - **Your own `on_ble_advertise:`, `interval:` or `globals:` must be written as lists** (with `-`). Written as a
   single mapping, ESPHome replaces the package's list with yours. For `interval:` and `globals:` validation
   then fails; for `on_ble_advertise:` it passes and **nothing is sent**.
-- **Names of your own:** the package uses the ids `ble_tracker_windows` and `ble_tracker_scanning`.
+- **Names of your own:** the package uses the ids `ble_tracker_windows`, `ble_tracker_windows_type` and
+  `ble_tracker_scanning`.
