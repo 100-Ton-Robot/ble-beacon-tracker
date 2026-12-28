@@ -158,6 +158,8 @@ lines EMQX already has for its dashboard and `$SYS` topics. Remove the final `{a
 {allow, all, publish, ["esphome/${username}/#", "${username}/#", "esphome/discover/${username}"]}.
 {allow, all, subscribe, ["${username}/#", "esphome/discover", "esphome/ping/${username}"]}.
 
+%% WARNING: cuts off every client with no rule above. Add this line ONLY if you have rules for ALL your
+%% users and roles (see step 3).
 {deny, all}.
 ```
 
