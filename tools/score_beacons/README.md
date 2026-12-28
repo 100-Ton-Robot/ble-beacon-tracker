@@ -57,6 +57,6 @@ In `RUN_FOLDER/score/`: `report.txt`, `results.json`, copies of the settings and
 
 - A radio's own mounting spot is not where people carry things. A walk to known spots is a better test.
 - With few radios, many fitted values rest on a few paths. Compare methods on more than one run.
-- Trying many drawings or materials against the same run will flatter the one you keep.
+- Trying many drawings or materials against the same run will bias the result towards the one you keep.
 
 A recording holds the address of every device in range, neighbours' included. Don't publish it.

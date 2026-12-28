@@ -23,8 +23,8 @@ December 2026. It says which ideas are worth trying next, not how well the track
 
 ## Before relying on it
 
-- 27 spot visits in one house is little, and about two dozen variants were scored on them, so the best row is
-  flattered. Differences of a few tenths of a metre are within that noise.
+- 27 spot visits in one house is little, and about two dozen variants were scored on them, so the best row is biased
+  upwards. Differences of a few tenths of a metre are within that noise.
 - The allowance and filter weight were not chosen on separate data.
 - The walls come from a drawing, with assumed loss values scaled by one fitted number.
 
