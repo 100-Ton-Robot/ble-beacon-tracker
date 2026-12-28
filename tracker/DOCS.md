@@ -62,11 +62,56 @@ outside it. *Heat map cell size* is chosen from the size unless you set it.
 **Zones** in the site file (rooms, stairs, and which lead to which) turn on a filter that follows each device: its
 map can only move the way a person could, so it jumps far less and changes floor by the stairs.
 
-*Filter weighting* sets how much each second of signals counts against where the device could have got to: nearer
-1 follows the radios sooner and jumps more, nearer 0.05 is steadier and slower. Empty is 0.5.
-
 **This first version is rough.** It uses ESPHome proxies only (a mast is ignored), assumes signal falls off
 evenly with distance through walls and floors, and is not calibrated. Expect errors of several metres.
+
+## Tuning how quickly the map follows
+
+Two settings decide how quickly the heat map follows a device and how steady it is. Both take effect when the app
+restarts, which saving the configuration asks you to do.
+
+**Averaging window** (default 5 s): each radio's signal is averaged over this long. It does not wait to fill: a
+new device is shown from its first readings, and the average steadies as more arrive. After a device moves, readings
+from the old place stay in the average until they are that old. The window also applies to the live table's
+signals. It does not change what is recorded.
+
+**Filter weighting** (0.05 to 1, default 0.5, only with zones in the site file): how much each second of signals
+counts against where the device could have walked to. Nearer 1 follows the radios sooner; nearer 0.05 is steadier
+and slower.
+
+A new map is only sent when it has changed noticeably, or every 30 s, so a slow drift can look still and then step.
+
+### What to expect
+
+These come from replaying three short walks with one beacon in one house, standing about a minute at each spot.
+Treat differences of a few tenths of a metre as noise, and expect other numbers in another building. They say
+little about following something that keeps moving.
+
+With filter weighting 0.5:
+
+| Averaging window | Median error | Jumps a minute | Median error in the first 10 s at a new spot |
+| --- | --- | --- | --- |
+| 5 s | 2.2 m | 0.5 | 1.8 m |
+| 10 s | 2.2 m | 0.5 | 2.2 m |
+| 20 s | 2.3 m | 0.5 | 2.5 m |
+
+With a 10 s window:
+
+| Filter weighting | Median error | Jumps a minute | Median error in the first 10 s at a new spot |
+| --- | --- | --- | --- |
+| 0.1 | 2.2 m | 0.4 | 2.6 m |
+| 0.25 | 2.3 m | 0.3 | 2.3 m |
+| 0.5 | 2.2 m | 0.5 | 2.2 m |
+| 1.0 | 2.1 m | 0.3 | 1.9 m |
+
+A "jump" is the most likely place moving more than 3 m, or changing floor, within one second.
+
+**Suggested:** leave the defaults. If the map lags behind a device, first shorten the window to 5 s, then raise the
+weighting towards 1. If it jumps about, lower the weighting. Lengthening the window mostly adds lag once the filter
+is on; without zones, it is the only one of the two that steadies the map.
+
+A window that shortened when the signals changed sharply was tried on the same walks and was no better than a fixed
+5 s window, so there is no such setting.
 
 ## Recording
 
