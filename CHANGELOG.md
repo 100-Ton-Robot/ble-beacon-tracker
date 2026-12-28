@@ -4,12 +4,12 @@ Scanner firmware versions come from `scanner_fw/VERSION`; the gateway and the sh
 version numbers yet. All versions below were made between 2026-10-29 and 2026-10-31; dates are
 when the image was built, where known.
 
-## 0.8.0
-
-- An **address kind** for each device (public, static, private ...), from the address type the proxy package now
-  sends (update your proxies) and how long the address has been heard.
-
 ## Unreleased
+
+### Tracker 0.8.0: address kind (2026-12-27)
+
+- Added: an address kind for each device (public, static, private ...), from the address type the proxy package
+  now sends (update your proxies) and how long the address has been heard.
 
 ### Tracker 0.7.0: heat map window and cell size (2026-12-27)
 
