@@ -167,6 +167,10 @@ or the `topic_prefix` of a board, change the topics to match.
 
 ### 3. Deny what no rule covers
 
+> **Only do this if you have access rules for ALL your users and roles.** Anything without a rule is cut off,
+> including clients that have nothing to do with this app. This applies to the `{deny, all}.` line in step 2 as
+> well: leave it out until then.
+
 Set *No Match* to `deny` in the authorization settings. In the Home Assistant EMQX add-on this can also go in its
 configuration:
 
