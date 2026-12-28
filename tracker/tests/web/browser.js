@@ -49,7 +49,7 @@ const column = async (page, label) => {
   assert.ok(i >= 0, `no column ${label} in ${heads}`);
   return page.locator(`#rows tr td:nth-child(${i + 1})`).allTextContents();
 };
-const header = (page, label) => page.locator("#head button", { hasText: label });
+const header = (page, label) => page.locator("#head button", { hasText: new RegExp(`^${label}( [\u25b2\u25bc])?$`) });
 
 async function main() {
   const browser = await chromium.launch();
@@ -65,6 +65,16 @@ async function main() {
     assert.match(await page.locator("#radios").textContent(), /mast1 online, [\d.]+\/s/);
     assert.ok((await column(page, "mast1 bearing")).some((t) => /^\d+\u00b0 \u00b1\d+$/.test(t)));
     console.log("ok table and radios");
+
+    // Home Assistant's columns: the heading says so on a line of its own
+    for (const [name, value] of [["Area", "Shed"], ["Device ID", "0123456789abcdef"]]) {
+      const label = "Home Assistant\n" + name;
+      assert.ok((await column(page, label)).includes(value), name);
+      const lines = await page.locator("#head button", { hasText: name }).evaluate(
+        (e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+      assert.strictEqual(lines, 2, name + ": lines in the heading");
+    }
+    console.log("ok Home Assistant headings");
 
     // Hostile name: shown as text, makes no element, runs nothing
     assert.ok((await column(page, "Name")).includes(HOSTILE));
