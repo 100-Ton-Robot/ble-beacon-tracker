@@ -88,4 +88,36 @@ function arrange(devices, column, descending, query) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { LIMIT, columns, strongest, cellText, arrange };
+// A text field. Names come off the air, and a spreadsheet would run one that starts like a formula.
+function csvText(value) {
+  const safe = /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
+  return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
+}
+
+const utc = (ts) => new Date(Math.round(ts) * 1000).toISOString().replace(".000Z", "Z");
+
+// The table as a CSV file: the given columns and devices, numbers without units
+function toCsv(view, cols, devices) {
+  const fields = cols.flatMap((c) => {
+    if (c.id.startsWith("bearing:")) {
+      const mast = (d) => (Object.hasOwn(d.masts, c.id.slice(8)) ? d.masts[c.id.slice(8)] : null);
+      return [[c.label, c.value], [c.label + " spread", (d) => { const m = mast(d); return m ? m.spread : null; }]];
+    }
+    if (c.id === "strongest") {
+      return [["Strongest radio", (d) => { const s = strongest(d); return s ? sectorLabel(s[0]) : null; }],
+        ["Strongest RSSI", c.value]];
+    }
+    if (c.id === "heard") return [["Last heard (UTC)", (d) => utc(d.last_heard)]];
+    return [[c.label.replace("\n", " "), c.value]];
+  });
+  const field = (v) => (v === null || v === undefined ? "" : typeof v === "number" ? String(v) : csvText(String(v)));
+  const lines = [fields.map(([label]) => csvText(label)),
+    ...devices.map((d) => fields.map(([, value]) => field(value(d))))];
+  return lines.map((line) => line.join(",") + "\r\n").join("");
+}
+
+const csvName = (ts) => "ble-tracker-" + utc(ts).replace(/[-:]/g, "").replace("T", "-") + ".csv";
+
+if (typeof module !== "undefined") {
+  module.exports = { LIMIT, columns, strongest, cellText, arrange, toCsv, csvName };
+}

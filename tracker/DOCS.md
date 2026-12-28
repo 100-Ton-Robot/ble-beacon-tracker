@@ -37,6 +37,9 @@ name there, its area and its device ID, and the `devices` and heat map messages 
 reads them every 10 minutes and changes nothing. Home Assistant gives an add-on no narrower access than its
 whole API, which this app asks for only for this.
 
+**Pause** stops the page refreshing until **Play**; the app carries on listening and recording. **Export to CSV**
+saves the devices that pass the filter, in the order shown, with times in UTC. The file holds device addresses.
+
 **Address kind** says whether a device's address is likely to stay the same: `public` and `static` do, `private`
 changes every so often (phones, watches), and `non-resolvable` changes too. It comes from whether the radio says
 the address is random, and from its first digit; `likely ...` when no radio says (older proxy packages, so update

@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { columns, strongest, cellText, arrange } = require("../../ble_tracker/page/table.js");
+const { columns, strongest, cellText, arrange, toCsv, csvName } = require("../../ble_tracker/page/table.js");
 
 const view = {
   ts: 100,
@@ -67,4 +67,16 @@ test("a radio called like an object's own property is just a radio", () => {
   const value = (id) => odd.find((x) => x.id === id).value({ radios: {}, masts: {} });
   assert.strictEqual(value("rssi:constructor"), null);
   assert.strictEqual(value("bearing:toString"), null);
+});
+
+test("csv: numbers bare, names kept from running as formulas, times in UTC", () => {
+  const view = { ts: 1798462246, radios: { mast1: { type: "mast" }, p: { type: "proxy" } }, north: [] };
+  view.devices = [{ address: "02:00:00:00:00:01", name: '=1+1,"x"', kind: "static", random: true,
+    last_heard: 1798462245.6, radios: { p: -60.5 }, masts: { mast1: { bearing: 90, spread: 12 } } }];
+  const lines = toCsv(view, columns(view), view.devices).split("\r\n");
+  assert.strictEqual(lines[0], "Address,Name,Address kind,mast1 bearing,mast1 bearing spread," +
+    "mast1 S0,mast1 S1,mast1 S2,p,Strongest radio,Strongest RSSI,Last heard (UTC)");
+  assert.strictEqual(lines[1],
+    '02:00:00:00:00:01,"\'=1+1,""x""",static,90,12,,,,-60.5,p,-60.5,2026-12-28T12:50:46Z');
+  assert.strictEqual(csvName(view.ts), "ble-tracker-20261228-125046Z.csv");
 });

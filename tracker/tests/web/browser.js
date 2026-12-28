@@ -123,6 +123,42 @@ async function main() {
     await page.locator("#record", { hasText: "Start recording" }).waitFor();
     console.log("ok record start and stop");
 
+    // Paused: nothing is asked for or redrawn; the CSV is the filtered table
+    const asked = [];
+    page.on("request", (r) => { if (r.url().endsWith("api/state")) asked.push(r.url()); });
+    await page.click("#pause");
+    assert.strictEqual(await page.locator("#pause").textContent(), "\u25b6 Play");
+    assert.match(await page.locator("#count").textContent(), /Paused at /);
+    asked.length = 0;
+    await page.waitForTimeout(2500);
+    assert.strictEqual(asked.length, 0);
+    page.once("dialog", (d) => d.accept());
+    await record.click();
+    await page.locator("#record", { hasText: "Stop recording" }).waitFor();
+    await record.click();
+    await page.locator("#record", { hasText: "Start recording" }).waitFor();
+    console.log("ok pause stops refreshing");
+
+    await page.fill("#filter", "sensor_");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export")]);
+    assert.match(download.suggestedFilename(), /^ble-tracker-\d{8}-\d{6}Z\.csv$/);
+    const csv = require("node:fs").readFileSync(await download.path(), "utf8").split("\r\n");
+    assert.ok(csv[0].startsWith("\ufeffAddress,Name,Address kind,Home Assistant Area,Home Assistant Device ID,"), csv[0]);
+    assert.strictEqual(csv.length, 3);
+    assert.ok(csv[1].includes(",sensor_shed,"), csv[1]);
+    await page.fill("#filter", "");
+    console.log("ok export to CSV");
+
+    const above = await page.locator("#export").boundingBox();
+    const below = await record.boundingBox();
+    const left = await page.locator("#pause").boundingBox();
+    assert.ok(above.y < below.y && left.x < above.x && Math.abs(left.y - above.y) < 2, "button places");
+    await page.click("#pause");
+    await page.waitForTimeout(1500);
+    assert.ok(asked.length >= 1);
+    assert.doesNotMatch(await page.locator("#count").textContent(), /Paused/);
+    console.log("ok play resumes");
+
     if (shots) await page.screenshot({ path: path.join(shots, "table-light.png") });
     if (shots) {
       const dark = await open(browser, server.port, problems, "dark");

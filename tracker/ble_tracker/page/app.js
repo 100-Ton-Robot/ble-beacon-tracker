@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const rows = new Map();   // address -> <tr>, kept so that a selection survives the refresh
   let view = null, sortId = "address", descending = false, drawn = "", answered = true;
+  let paused = false, timer = null, polls = 0;
 
   function text(el, value) {
     if (el.textContent !== value) el.textContent = value;
@@ -54,10 +55,15 @@
     }));
   }
 
-  function drawRows(columns) {
+  // Every device that passes the filter, in the order shown
+  function matches(columns) {
     const column = columns.find((c) => c.id === sortId) || columns[0];
+    return arrange(view.devices || [], column, descending, $("filter").value);
+  }
+
+  function drawRows(columns) {
     const all = view.devices || [];
-    const matching = arrange(all, column, descending, $("filter").value);
+    const matching = matches(columns);
     const shown = matching.slice(0, LIMIT);
     const body = $("rows");
     const keep = new Set(shown.map((d) => d.address));
@@ -83,6 +89,7 @@
     let count = `${all.length} devices`;
     if (matching.length !== all.length) count = `${matching.length} of ${count}`;
     if (matching.length > shown.length) count += `, first ${shown.length} shown`;
+    if (paused) count += `. Paused at ${new Date(view.ts * 1000).toLocaleTimeString()}`;
     text($("count"), count);
   }
 
@@ -98,6 +105,8 @@
 
   function draw() {
     drawNotice();
+    text($("pause"), paused ? "\u25b6 Play" : "\u23f8 Pause");
+    $("pause").disabled = $("export").disabled = !view || !view.ts;
     if (!view || !view.ts) return;
     const cols = columns(view);
     drawRadios();
@@ -111,16 +120,21 @@
   }
 
   async function poll() {
+    const mine = ++polls;     // an answer that pause or a newer request has overtaken is dropped
+    clearTimeout(timer);
+    let got = null;
     try {
       const response = await fetch("api/state", { cache: "no-store", signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(response.status);
-      view = await response.json();
-      answered = true;
+      got = await response.json();
     } catch (e) {
-      answered = false;
+      got = null;
     }
+    if (mine !== polls) return;
+    answered = got !== null;
+    if (got) view = got;
     draw();
-    setTimeout(poll, 1000);
+    timer = setTimeout(poll, 1000);
   }
 
   $("filter").addEventListener("input", draw);
@@ -130,11 +144,34 @@
       "A recording holds the address of every device in range. Start recording?")) return;
     $("record").disabled = true;    // the next answer says what happened
     try {
-      await fetch("api/record", { method: "POST", headers: { "X-BLE-Tracker": "1" }, body: command });
+      const response = await fetch("api/record", { method: "POST", headers: { "X-BLE-Tracker": "1" }, body: command });
+      if (paused && response.ok) {    // no refresh is coming to say what happened
+        view.recording = command === "start";
+        draw();
+      }
     } catch (e) {
       answered = false;
       draw();
     }
+  });
+  $("pause").addEventListener("click", () => {
+    paused = !paused;
+    if (paused) {
+      polls++;
+      clearTimeout(timer);
+    } else {
+      poll();
+    }
+    draw();
+  });
+  $("export").addEventListener("click", () => {
+    const cols = columns(view);
+    const link = document.createElement("a");
+    // the byte order mark tells Excel the file is UTF-8
+    link.href = URL.createObjectURL(new Blob(["\ufeff", toCsv(view, cols, matches(cols))], { type: "text/csv" }));
+    link.download = csvName(view.ts);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   });
   poll();
 })();

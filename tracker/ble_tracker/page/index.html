@@ -12,7 +12,11 @@
   <div class="bar">
     <input id="filter" type="search" placeholder="Filter by address or name" aria-label="Filter by address or name">
     <span id="count"></span>
-    <button id="record" type="button" hidden></button>
+    <div class="actions">
+      <button id="pause" type="button" disabled>&#9208; Pause</button>
+      <button id="export" type="button" disabled>Export to CSV</button>
+      <button id="record" type="button" hidden></button>
+    </div>
   </div>
   <p id="notice" role="status" hidden></p>
 </header>

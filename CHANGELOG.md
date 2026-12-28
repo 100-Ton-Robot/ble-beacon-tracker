@@ -6,6 +6,11 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.8.2: CSV export and pause (2026-12-28)
+
+- Added: **Export to CSV** saves the table as shown (filter and sort order), with every matching device.
+- Added: **Pause** stops the page refreshing; the app carries on listening and recording.
+
 ### Tracker 0.8.1: Home Assistant column headings (2026-12-28)
 
 - Changed: the area and device ID columns say "Home Assistant" above the heading.
