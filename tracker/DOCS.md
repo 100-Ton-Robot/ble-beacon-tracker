@@ -77,7 +77,10 @@ All the scan settings are in ESPHome's
 > **Warning, boards on Wi-Fi:** Wi-Fi and Bluetooth share one radio. A `window` close to `interval` leaves Wi-Fi
 > little time, and the board may drop off the network, miss updates or respond slowly. Recent ESPHome versions
 > make `window` equal to `interval` on a Wi-Fi board if you don't set it. If a board has trouble, lower `window`,
-> for example to half of `interval` as below. Ethernet boards don't share the radio this way.
+> for example to half of `interval` as below.
+>
+> **Ethernet boards** don't use Wi-Fi, so they can listen all the time. If you don't set `window`, ESPHome uses only
+> 30 ms of every 320 ms on them. Set `window` to the same value as `interval` to hear much more.
 
 For example:
 
