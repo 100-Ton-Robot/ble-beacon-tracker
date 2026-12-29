@@ -82,9 +82,9 @@ The app ignores 4 from a radio and keeps values it does not know. The page marks
 
 ### Radios tab
 
-The page's **Radios** tab shows for each radio, since the app started: messages accepted and refused (by reason),
-flagged names, messages without a timestamp, and the last, mean, smallest and largest clock offset over accepted
-and refused messages. Masts send no timestamp, so they have no offsets.
+The page's **Radios** tab shows for each radio: messages accepted and refused (by reason),
+flagged names, messages without a timestamp, and the clock offset over accepted and refused messages: the last one,
+and the average, smallest and largest of the last minute. The counts are since the app started. Masts send no timestamp, so they have no offsets.
 
 ### Log
 

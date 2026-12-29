@@ -145,7 +145,7 @@
       }));
       return tr;
     }));
-    text($("count"), `${sorted.length} radios, counted since the app started`
+    text($("count"), `${sorted.length} radios, counts since the app started`
       + (paused ? `. Paused at ${new Date(view.ts * 1000).toLocaleTimeString()}` : ""));
   }
 

@@ -1,10 +1,12 @@
 """What the log says of input that was rejected or had to be flagged, kept short however much of it arrives."""
 import logging
+from collections import deque
 
 from .inputs import ClockOff, Heard
 from .state import MAX_RADIOS
 
 DAY_S = 86400
+OFFSET_S = 60.0             # the clock offsets' average, smallest and largest are over this long
 LINES_MAX = 100             # a day, over both kinds
 REPORT_S = 3600.0           # rejected messages: one line for this long
 LISTED = 5                  # radios and reasons named in that line
@@ -18,33 +20,45 @@ def radio_name(name):
 
 
 class Account:
-    """One radio's messages since the app started."""
+    """One radio's counts since the app started, and its clock offsets over the last OFFSET_S."""
 
     def __init__(self):
         self.accepted = self.flagged = 0
         self.refused = {}               # reason (one of the parser's fixed texts) -> messages
         self.clock_refused, self.clock_worst = 0, 0.0      # those refused for their timestamp
-        self.offsets, self.offset_sum, self.untimed = 0, 0.0, 0
-        self.offset_last = self.offset_min = self.offset_max = None
+        self.untimed = 0
+        self.offset_last = None
+        # [second, offsets, their sum, smallest, largest]: one for each second, so a flood can't grow it
+        self.recent = deque()
         self.last_accepted = self.last_refused = None      # when
         self.last_reason = None
 
-    def offset(self, v):
-        self.offsets += 1
-        self.offset_sum += v
+    def offset(self, v, now):
         self.offset_last = v
-        self.offset_min = v if self.offset_min is None else min(v, self.offset_min)
-        self.offset_max = v if self.offset_max is None else max(v, self.offset_max)
+        second = int(now)
+        if self.recent and self.recent[-1][0] == second:
+            entry = self.recent[-1]
+            entry[1:] = entry[1] + 1, entry[2] + v, min(entry[3], v), max(entry[4], v)
+        else:
+            self.recent.append([second, 1, v, v, v])
+            self._forget(now)
 
-    def report(self):
+    def _forget(self, now):
+        while self.recent and self.recent[0][0] <= now - OFFSET_S:
+            self.recent.popleft()
+
+    def report(self, now):
         def seconds(v):
             return None if v is None else round(v, 1)
 
+        self._forget(now)
+        count = sum(e[1] for e in self.recent)
         return {"accepted": self.accepted, "refused": sum(self.refused.values()), "reasons": dict(self.refused),
                 "flagged": self.flagged, "clock_refused": self.clock_refused, "untimed": self.untimed,
-                "offset": {"last": seconds(self.offset_last), "min": seconds(self.offset_min),
-                           "mean": seconds(self.offset_sum / self.offsets if self.offsets else None),
-                           "max": seconds(self.offset_max)},
+                "offset": {"last": seconds(self.offset_last),
+                           "min": seconds(min((e[3] for e in self.recent), default=None)),
+                           "mean": seconds(sum(e[2] for e in self.recent) / count if count else None),
+                           "max": seconds(max((e[4] for e in self.recent), default=None))},
                 "last_accepted": self.last_accepted, "last_refused": self.last_refused,
                 "last_reason": self.last_reason}
 
@@ -85,7 +99,7 @@ class Watch:
             if e.offset is None:
                 account.untimed += 1
             else:
-                account.offset(e.offset)
+                account.offset(e.offset, now)
 
     def reject(self, radio, reason, now, offset=None):
         """`offset`: for a message refused for its timestamp, how far off that was, in seconds."""
@@ -97,7 +111,7 @@ class Watch:
             if offset is not None:
                 account.clock_refused += 1
                 account.clock_worst = max(account.clock_worst, offset, key=abs)
-                account.offset(offset)
+                account.offset(offset, now)
                 self.worst[radio] = max(self.worst.get(radio, 0.0), offset, key=abs)
         key = radio, reason
         if key in self.waiting or len(self.waiting) < REASONS_MAX:

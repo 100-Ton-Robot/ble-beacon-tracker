@@ -115,3 +115,20 @@ def test_account_for_each_radio():
     assert a["last_accepted"] == T + 2 and a["last_refused"] == T + 5 and a["last_reason"] == "not JSON"
     mast = app.view["accounts"]["mast1"]
     assert mast["accepted"] == 1 and mast["untimed"] == 0 and mast["offset"]["mean"] is None
+
+
+def test_offsets_over_the_last_minute():
+    app = App()
+    send(app, T, timestamp=int(T) - 4)
+    send(app, T + 30, timestamp=int(T) + 32)
+    send(app, T + 30.5, timestamp=int(T) + 30)
+
+    def offset(t):
+        return app.watch.accounts["proxy_a"].report(t)["offset"]
+
+    assert offset(T + 31) == {"last": -0.5, "min": -4.0, "mean": -0.8, "max": 2.0}
+    assert offset(T + 61) == {"last": -0.5, "min": -0.5, "mean": 0.8, "max": 2.0}
+    assert offset(T + 200) == {"last": -0.5, "min": None, "mean": None, "max": None}
+    for i in range(5000):
+        send(app, T + 300 + i / 100)
+    assert len(app.watch.accounts["proxy_a"].recent) <= 60

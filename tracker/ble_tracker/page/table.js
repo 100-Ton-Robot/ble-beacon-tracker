@@ -53,7 +53,7 @@ function radioColumns(view) {
   const seconds = "The radio's timestamp less the app's clock, s; positive: the radio is ahead. Accepted or refused";
   return [
     { id: "radio", label: "Radio", value: (r) => r.name },
-    offset("mean", "Clock\navg s", seconds),
+    offset("mean", "Clock avg s\n1 min", seconds),
     offset("last", "Clock\nlast s", seconds),
     { id: "type", label: "Type", value: (r) => r.type },
     { id: "state", label: "State", value: (r) => (r.online === null ? null : r.online ? "online" : "offline") },
@@ -61,8 +61,8 @@ function radioColumns(view) {
     number("accepted", "Accepted", (r) => r.accepted),
     number("refused", "Refused", (r) => r.refused),
     number("share", "Refused %", (r) => r.share),
-    offset("min", "Clock\nmin s", seconds),
-    offset("max", "Clock\nmax s", seconds),
+    offset("min", "Clock min s\n1 min", seconds),
+    offset("max", "Clock max s\n1 min", seconds),
     number("clock", "Refused\nfor clock", (r) => r.clock_refused,
       `More than ${view.max_clock_skew_s} s off`),
     number("untimed", "No\ntimestamp", (r) => r.untimed),

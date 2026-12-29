@@ -6,6 +6,10 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.11.1: recent clock offsets (2026-12-29)
+
+- Changed: the Radios tab's average, smallest and largest clock offset are over the last minute, not since the start.
+
 ### Tracker 0.11.0: checked input, name flags (2026-12-29)
 
 - Added: proxy addresses may also be 6 bytes in base64.

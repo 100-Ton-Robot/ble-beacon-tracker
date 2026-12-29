@@ -14,7 +14,7 @@ from .recorder import Recorder
 from .state import RATE_S, State
 from .watch import Watch
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -171,7 +171,7 @@ class App:
         self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,
                          north=sorted(self.settings.mast_headings or {}),
                          max_clock_skew_s=self.settings.max_clock_skew_s,
-                         accounts={name: a.report() for name, a in self.watch.accounts.items()})
+                         accounts={name: a.report(now) for name, a in self.watch.accounts.items()})
         out = [(f"{self.settings.prefix}/status", dumps(status), True),
                (f"{self.settings.prefix}/devices", dumps(devices), False)]
         return out + self._heatmaps(now) if self.heatmaps else out
