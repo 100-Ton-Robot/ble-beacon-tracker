@@ -80,6 +80,12 @@ Anyone on the broker can publish there, so every field is checked. A message tha
 
 The app ignores 4 from a radio and keeps values it does not know. The page marks a flagged device's row.
 
+### Radios tab
+
+The page's **Radios** tab shows for each radio, since the app started: messages accepted and refused (by reason),
+flagged names, messages without a timestamp, and the last, mean, smallest and largest clock offset over accepted
+and refused messages. Masts send no timestamp, so they have no offsets.
+
 ### Log
 
 The add-on's log gets a line for each flagged device once a day (UTC), and at most one line an hour counting the

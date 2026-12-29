@@ -161,6 +161,8 @@ radios:
 <tr><td>4</td><td>app</td><td>The app removed or cut something itself: non-printable characters, or more than 64 characters</td></tr>
 </table>
 <p>The app ignores 4 from a radio and keeps values it does not know. The page marks a flagged device's row.</p>
+<h3 id="app_messages-radios-tab">Radios tab</h3>
+<p>The page's <strong>Radios</strong> tab shows for each radio, since the app started: messages accepted and refused (by reason), flagged names, messages without a timestamp, and the last, mean, smallest and largest clock offset over accepted and refused messages. Masts send no timestamp, so they have no offsets.</p>
 <h3 id="app_messages-log">Log</h3>
 <p>The add-on's log gets a line for each flagged device once a day (UTC), and at most one line an hour counting the refused messages by radio and reason, never their content. After 100 such lines in a day it stops until the next. A recording keeps at most 100 refused messages an hour.</p>
 <h2 id="app_messages-how-good-the-bearing-is">How good the bearing is</h2>

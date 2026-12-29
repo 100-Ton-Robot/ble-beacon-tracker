@@ -9,6 +9,10 @@
 <body>
 <header>
   <ul id="radios" aria-label="Radios"></ul>
+  <nav class="tabs" aria-label="Pages">
+    <button id="tab-devices" type="button" aria-pressed="true">Devices</button>
+    <button id="tab-radios" type="button" aria-pressed="false">Radios</button>
+  </nav>
   <div class="bar">
     <input id="filter" type="search" placeholder="Filter by address or name" aria-label="Filter by address or name">
     <span id="count"></span>
@@ -21,10 +25,16 @@
   </div>
   <p id="notice" role="status" hidden></p>
 </header>
-<div class="scroll">
+<div class="scroll" id="devices-page">
   <table>
     <thead><tr id="head"></tr></thead>
     <tbody id="rows"></tbody>
+  </table>
+</div>
+<div class="scroll" id="radios-page" hidden>
+  <table>
+    <thead><tr id="radio-head"></tr></thead>
+    <tbody id="radio-rows"></tbody>
   </table>
 </div>
 <script src="table.js"></script>

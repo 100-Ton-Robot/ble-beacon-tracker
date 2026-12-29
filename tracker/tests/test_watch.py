@@ -98,3 +98,20 @@ def test_clock_limit_is_a_setting():
     app = App(Settings(max_clock_skew_s=60))
     send(app, T, timestamp=int(T) + 30)
     assert app.status(T)["clock_off"] == {} and app.bad == 0
+
+
+def test_account_for_each_radio():
+    app = App()
+    for off in (-1, 3, -40):
+        send(app, T, timestamp=int(T) + off, name="a\nb" if off == 3 else "")
+    app.handle(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-60}', False, T + 2)
+    app.handle(PROXY, b"junk", False, T + 5)
+    app.handle("bletracker/mast1/0/rssi", b'{"devs":[]}', False, T + 5)
+    app.tick(T + 6)
+    a = app.view["accounts"]["proxy_a"]
+    assert (a["accepted"], a["refused"], a["flagged"], a["clock_refused"], a["untimed"]) == (3, 2, 1, 1, 1)
+    assert a["offset"] == {"last": -40.0, "min": -40.0, "mean": -12.7, "max": 3.0}
+    assert a["reasons"] == {"timestamp too far from our clock": 1, "not JSON": 1}
+    assert a["last_accepted"] == T + 2 and a["last_refused"] == T + 5 and a["last_reason"] == "not JSON"
+    mast = app.view["accounts"]["mast1"]
+    assert mast["accepted"] == 1 and mast["untimed"] == 0 and mast["offset"]["mean"] is None

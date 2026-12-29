@@ -23,8 +23,11 @@ input { min-width: 16em; }
 #record { grid-column: 2; }
 .bar button:disabled { color: var(--dim); }
 .bar button.on { border-color: var(--bad); color: var(--bad); }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.tabs button { font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 3px solid transparent; padding: 4px 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: var(--fg); border-bottom-color: var(--fg); font-weight: 600; }
 #notice { color: var(--bad); margin: 0 0 8px; }
-.scroll { overflow: auto; max-height: calc(100vh - 176px); }
+.scroll { overflow: auto; max-height: calc(100vh - 214px); }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
 th { position: sticky; top: 0; background: var(--head); vertical-align: bottom; }

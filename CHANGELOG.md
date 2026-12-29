@@ -9,6 +9,7 @@ when the image was built, where known.
 ### Tracker 0.11.0: checked input, name flags (2026-12-29)
 
 - Added: proxy addresses may also be 6 bytes in base64.
+- Added: a **Radios** tab: for each radio, messages accepted and refused by reason, and clock offsets.
 - Added: the page and the log say which radios have their clock off, and by how much.
 - Added: name flags (`f`), shown in the table and CSV, and a count of refused messages.
 - Added: the log tells of flagged devices and refused messages, with daily limits.

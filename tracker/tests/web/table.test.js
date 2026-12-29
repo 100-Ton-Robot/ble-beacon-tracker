@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { columns, strongest, cellText, arrange, toCsv, csvName, flagText, rejectedText, clockText } = require("../../ble_tracker/page/table.js");
+const { columns, strongest, cellText, arrange, toCsv, csvName, flagText, rejectedText, clockText, radioRows, radioColumns } = require("../../ble_tracker/page/table.js");
 
 const view = {
   ts: 100,
@@ -99,4 +99,17 @@ test("rejected messages", () => {
 test("radios with their clock off", () => {
   assert.strictEqual(clockText({}), "");
   assert.strictEqual(clockText({ a: [2, -7.4], b: [9, 402] }), "Clock off: b 9, up to +402 s; a 2, up to -7 s.");
+});
+
+test("radios tab: every radio heard from, refused or not", () => {
+  const seen = { ts: 100, max_clock_skew_s: 5, radios: { proxy_a: { type: "proxy", online: true, rate: 2 } },
+    accounts: { proxy_b: { accepted: 0, refused: 4, reasons: { "not JSON": 4 }, offset: { mean: null },
+      last_refused: 90, last_reason: "not JSON" }, proxy_a: { accepted: 3, refused: 1, reasons: {}, offset: { mean: -0.5 } } } };
+  const [a, b] = radioRows(seen);
+  const cell = (id, row) => cellText(radioColumns(seen).find((c) => c.id === id), row);
+  assert.deepStrictEqual([a.name, a.share, b.name, b.share], ["proxy_a", 25, "proxy_b", 100]);
+  assert.strictEqual(cell("offset:mean", a), "-0.5");
+  assert.strictEqual(cell("offset:mean", b), "");
+  assert.strictEqual(cell("state", b), "");
+  assert.strictEqual(cell("last_refused", b), "10 s ago, not JSON");
 });

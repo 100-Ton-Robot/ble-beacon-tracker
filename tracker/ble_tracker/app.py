@@ -83,11 +83,12 @@ class App:
             events = self.parser.parse(topic, payload, retain, now)
         except BadMessage as e:
             self.bad += 1
-            self.watch.reject(self.parser.radio(topic), str(e), getattr(e, "offset", None))
+            self.watch.reject(self.parser.radio(topic), str(e), now, getattr(e, "offset", None))
             events = []
         else:
             if not events:
                 return
+            self.watch.accept(events, now)
             for e in events:
                 if getattr(e, "flags", 0):
                     self.watch.flagged(e.radio, e.address, e.flags, e.name, now)
@@ -168,7 +169,9 @@ class App:
         devices = self.devices(now)
         status = self.status(now)
         self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,
-                         north=sorted(self.settings.mast_headings or {}))
+                         north=sorted(self.settings.mast_headings or {}),
+                         max_clock_skew_s=self.settings.max_clock_skew_s,
+                         accounts={name: a.report() for name, a in self.watch.accounts.items()})
         out = [(f"{self.settings.prefix}/status", dumps(status), True),
                (f"{self.settings.prefix}/devices", dumps(devices), False)]
         return out + self._heatmaps(now) if self.heatmaps else out

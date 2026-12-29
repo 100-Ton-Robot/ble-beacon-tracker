@@ -7,6 +7,7 @@
   const rows = new Map();   // address -> <tr>, kept so that a selection survives the refresh
   let view = null, sortId = "address", descending = false, drawn = "", answered = true;
   let paused = false, timer = null, polls = 0;
+  let tab = "devices", radioSort = "radio", radioDown = false, radioDrawn = "";
 
   function text(el, value) {
     if (el.textContent !== value) el.textContent = value;
@@ -108,15 +109,63 @@
     $("notice").hidden = !notices.length;
   }
 
+  function drawAccounts() {
+    const cols = radioColumns(view);
+    const key = JSON.stringify([cols.map((c) => [c.label, c.title]), radioSort, radioDown]);
+    if (key !== radioDrawn) {
+      radioDrawn = key;
+      $("radio-head").replaceChildren(...cols.map((column) => {
+        const th = document.createElement("th");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = column.label + (column.id === radioSort ? (radioDown ? " \u25bc" : " \u25b2") : "");
+        button.title = column.title || "";
+        button.addEventListener("click", () => {
+          radioDown = column.id === radioSort ? !radioDown : Boolean(column.numeric);
+          radioSort = column.id;
+          draw();
+        });
+        th.append(button);
+        return th;
+      }));
+    }
+    const column = cols.find((c) => c.id === radioSort) || cols[0];
+    const sorted = arrange(radioRows(view).map((r) => ({ ...r, address: r.name })), column, radioDown, "");
+    $("radio-rows").replaceChildren(...sorted.map((radio) => {
+      const tr = document.createElement("tr");
+      tr.classList.toggle("flagged", radio.refused > 0);
+      tr.append(...cols.map((c) => {
+        const td = document.createElement("td");
+        const bdi = document.createElement("bdi");
+        td.className = c.numeric && !c.text ? "number" : "";
+        bdi.textContent = cellText(c, radio);
+        td.append(bdi);
+        return td;
+      }));
+      return tr;
+    }));
+    text($("count"), `${sorted.length} radios, counted since the app started`
+      + (paused ? `. Paused at ${new Date(view.ts * 1000).toLocaleTimeString()}` : ""));
+  }
+
   function draw() {
     drawNotice();
+    const onRadios = tab === "radios";
+    $("devices-page").hidden = onRadios;
+    $("radios-page").hidden = !onRadios;
+    $("filter").hidden = $("export").hidden = onRadios;
+    for (const name of ["devices", "radios"]) $("tab-" + name).setAttribute("aria-pressed", String(tab === name));
     text($("pause"), paused ? "\u25b6 Play" : "\u23f8 Pause");
     $("pause").disabled = $("export").disabled = !view || !view.ts;
     if (!view || !view.ts) return;
     const cols = columns(view);
     drawRadios();
-    drawHead(cols);
-    drawRows(cols);
+    if (onRadios) {
+      drawAccounts();
+    } else {
+      drawHead(cols);
+      drawRows(cols);
+    }
     const button = $("record");
     button.hidden = !view.can_record;
     button.disabled = !answered;
@@ -142,6 +191,9 @@
     timer = setTimeout(poll, 1000);
   }
 
+  for (const name of ["devices", "radios"]) {
+    $("tab-" + name).addEventListener("click", () => { tab = name; draw(); });
+  }
   $("filter").addEventListener("input", draw);
   $("record").addEventListener("click", async () => {
     const command = view.recording ? "stop" : "start";

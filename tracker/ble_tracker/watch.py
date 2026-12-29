@@ -1,7 +1,7 @@
 """What the log says of input that was rejected or had to be flagged, kept short however much of it arrives."""
 import logging
 
-from .inputs import ClockOff
+from .inputs import ClockOff, Heard
 from .state import MAX_RADIOS
 
 DAY_S = 86400
@@ -17,24 +17,88 @@ def radio_name(name):
     return "".join(c for c in name if c.isprintable())[:64]
 
 
+class Account:
+    """One radio's messages since the app started."""
+
+    def __init__(self):
+        self.accepted = self.flagged = 0
+        self.refused = {}               # reason (one of the parser's fixed texts) -> messages
+        self.clock_refused, self.clock_worst = 0, 0.0      # those refused for their timestamp
+        self.offsets, self.offset_sum, self.untimed = 0, 0.0, 0
+        self.offset_last = self.offset_min = self.offset_max = None
+        self.last_accepted = self.last_refused = None      # when
+        self.last_reason = None
+
+    def offset(self, v):
+        self.offsets += 1
+        self.offset_sum += v
+        self.offset_last = v
+        self.offset_min = v if self.offset_min is None else min(v, self.offset_min)
+        self.offset_max = v if self.offset_max is None else max(v, self.offset_max)
+
+    def report(self):
+        def seconds(v):
+            return None if v is None else round(v, 1)
+
+        return {"accepted": self.accepted, "refused": sum(self.refused.values()), "reasons": dict(self.refused),
+                "flagged": self.flagged, "clock_refused": self.clock_refused, "untimed": self.untimed,
+                "offset": {"last": seconds(self.offset_last), "min": seconds(self.offset_min),
+                           "mean": seconds(self.offset_sum / self.offsets if self.offsets else None),
+                           "max": seconds(self.offset_max)},
+                "last_accepted": self.last_accepted, "last_refused": self.last_refused,
+                "last_reason": self.last_reason}
+
+
 class Watch:
     def __init__(self):
-        self.rejected = {}          # radio -> messages rejected since the start
+        self.accounts = {}          # radio -> Account
         self.waiting = {}           # (radio, reason) -> rejected since the last line about them
-        self.clock = {}             # radio -> [messages rejected for their timestamp, the furthest off in s]
         self.worst = {}             # radio -> the furthest off since the last line
         self.told = set()           # addresses whose flags are in today's log
         self.day, self.lines, self.due = None, 0, 0.0
 
-    def reject(self, radio, reason, offset=None):
+    def _account(self, radio):
+        """None once there are too many radios to keep count of."""
+        account = self.accounts.get(radio)
+        if account is None and len(self.accounts) < MAX_RADIOS:
+            account = self.accounts[radio] = Account()
+        return account
+
+    @property
+    def rejected(self):
+        return {r: sum(a.refused.values()) for r, a in self.accounts.items() if a.refused}
+
+    @property
+    def clock(self):
+        return {r: [a.clock_refused, round(a.clock_worst, 1)] for r, a in self.accounts.items() if a.clock_refused}
+
+    def accept(self, events, now):
+        """The events of one message that passed."""
+        e = events[0]
+        account = self._account(radio_name(e.radio))
+        if account is None:
+            return
+        account.accepted += 1
+        account.last_accepted = round(now, 3)
+        account.flagged += any(getattr(x, "flags", 0) for x in events)
+        if isinstance(e, Heard) and e.sector is None:     # only a proxy sends a timestamp
+            if e.offset is None:
+                account.untimed += 1
+            else:
+                account.offset(e.offset)
+
+    def reject(self, radio, reason, now, offset=None):
         """`offset`: for a message refused for its timestamp, how far off that was, in seconds."""
         radio = radio_name(radio)
-        if offset is not None and (radio in self.clock or len(self.clock) < MAX_RADIOS):
-            count, worst = self.clock.get(radio, (0, 0.0))
-            self.clock[radio] = [count + 1, round(max(worst, offset, key=abs), 1)]
-            self.worst[radio] = max(self.worst.get(radio, 0.0), offset, key=abs)
-        if radio in self.rejected or len(self.rejected) < MAX_RADIOS:
-            self.rejected[radio] = self.rejected.get(radio, 0) + 1
+        account = self._account(radio)
+        if account:
+            account.refused[reason] = account.refused.get(reason, 0) + 1
+            account.last_refused, account.last_reason = round(now, 3), reason
+            if offset is not None:
+                account.clock_refused += 1
+                account.clock_worst = max(account.clock_worst, offset, key=abs)
+                account.offset(offset)
+                self.worst[radio] = max(self.worst.get(radio, 0.0), offset, key=abs)
         key = radio, reason
         if key in self.waiting or len(self.waiting) < REASONS_MAX:
             self.waiting[key] = self.waiting.get(key, 0) + 1

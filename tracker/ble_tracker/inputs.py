@@ -41,6 +41,7 @@ class Heard:
     name: str = ""
     tx_1m: int = None
     flags: int = 0
+    offset: float = None        # a proxy's timestamp less our clock, s; None: it sent none
 
 
 @dataclass(frozen=True)
@@ -143,8 +144,9 @@ def _proxy(radio, payload, now, skew_s):
     address = _proxy_address(d.get("address"))
     rssi = _rssi(d.get("rssi"))
     count = _count(d.get("n", 1), PROXY_COUNT_MAX)     # adverts `rssi` is the median of
+    offset = None
     if "timestamp" in d:        # without one, the message counts as of when it arrived
-        _timestamp(d["timestamp"], now, skew_s)
+        offset = _timestamp(d["timestamp"], now, skew_s)
     random_ = d.get("random")       # absent from proxies that don't say
     if random_ is not None and not isinstance(random_, bool):
         raise BadMessage("bad address type")
@@ -153,7 +155,7 @@ def _proxy(radio, payload, now, skew_s):
         raise BadMessage("bad flags")
     name, sanitized = _name(d.get("name", ""))
     return Heard(radio, None, address, rssi, count, random_, name=name,
-                 flags=flags & ~NAME_SANITIZED | sanitized)
+                 flags=flags & ~NAME_SANITIZED | sanitized, offset=offset)
 
 
 def _proxy_address(v):
@@ -167,8 +169,11 @@ def _timestamp(v, now, skew_s):
     # NaN, infinity and huge integers fail the first test
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v < 1e12:
         raise BadMessage("bad timestamp")
-    if now is not None and not now - skew_s <= v <= now + skew_s:
+    if now is None:
+        return None
+    if not now - skew_s <= v <= now + skew_s:
         raise ClockOff(v - now)
+    return v - now
 
 
 def _json(payload):

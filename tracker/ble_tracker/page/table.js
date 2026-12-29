@@ -31,6 +31,51 @@ function clockText(radios) {
   return listed ? `Clock off: ${listed}${worst.length > 5 ? "; \u2026" : ""}.` : "";
 }
 
+// The Radios tab: a row for each radio heard from, and its columns
+function radioRows(view) {
+  const radios = view.radios || {}, accounts = view.accounts || {};
+  const at = (object, key) => (Object.hasOwn(object, key) ? object[key] : null);
+  const names = [...new Set([...Object.keys(radios), ...Object.keys(accounts)])].sort(byName);
+  return names.map((name) => {
+    const r = at(radios, name), a = at(accounts, name);
+    const total = a ? a.accepted + a.refused : 0;
+    return { ...a, offset: (a && a.offset) || {}, reasons: (a && a.reasons) || {}, name,
+      type: r ? r.type : null, online: r ? r.online : null, rate: r ? r.rate : null,
+      share: total ? Math.round(1000 * a.refused / total) / 10 : null };
+  });
+}
+
+function radioColumns(view) {
+  const ago = (t) => (t ? `${Math.max(0, Math.round(view.ts - t))} s ago` : "");
+  const number = (id, label, value, title) => ({ id, label, title, numeric: true,
+    value: (r) => { const v = value(r); return v === undefined ? null : v; } });
+  const offset = (key, label, title) => number("offset:" + key, label, (r) => r.offset[key], title);
+  const seconds = "The radio's timestamp less the app's clock, s; positive: the radio is ahead. Accepted or refused";
+  return [
+    { id: "radio", label: "Radio", value: (r) => r.name },
+    offset("mean", "Clock\navg s", seconds),
+    offset("last", "Clock\nlast s", seconds),
+    { id: "type", label: "Type", value: (r) => r.type },
+    { id: "state", label: "State", value: (r) => (r.online === null ? null : r.online ? "online" : "offline") },
+    number("rate", "Messages/s", (r) => r.rate),
+    number("accepted", "Accepted", (r) => r.accepted),
+    number("refused", "Refused", (r) => r.refused),
+    number("share", "Refused %", (r) => r.share),
+    offset("min", "Clock\nmin s", seconds),
+    offset("max", "Clock\nmax s", seconds),
+    number("clock", "Refused\nfor clock", (r) => r.clock_refused,
+      `More than ${view.max_clock_skew_s} s off`),
+    number("untimed", "No\ntimestamp", (r) => r.untimed),
+    number("flagged", "Flagged\nnames", (r) => r.flagged, "Messages with something wrong in the name"),
+    { id: "reasons", label: "Refusals by reason",
+      value: (r) => Object.entries(r.reasons).sort((a, b) => b[1] - a[1]).map(([why, n]) => `${why}: ${n}`)
+        .join("; ") || null },
+    { id: "last_refused", label: "Last refused", numeric: true,
+      value: (r) => r.last_refused || null,
+      text: (r) => (r.last_refused ? `${ago(r.last_refused)}, ${r.last_reason}` : "") },
+  ];
+}
+
 // The view's radios -> the table's columns
 function columns(view) {
   const radios = view.radios || {};
@@ -149,5 +194,5 @@ function toCsv(view, cols, devices) {
 const csvName = (ts) => "ble-tracker-" + utc(ts).replace(/[-:]/g, "").replace("T", "-") + ".csv";
 
 if (typeof module !== "undefined") {
-  module.exports = { LIMIT, flagText, rejectedText, clockText, columns, strongest, cellText, arrange, toCsv, csvName };
+  module.exports = { LIMIT, flagText, rejectedText, clockText, radioRows, radioColumns, columns, strongest, cellText, arrange, toCsv, csvName };
 }

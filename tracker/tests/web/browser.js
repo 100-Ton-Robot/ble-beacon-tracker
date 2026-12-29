@@ -79,6 +79,13 @@ async function main() {
     // Hostile name: shown as text, makes no element, runs nothing
     assert.ok((await column(page, "Name")).includes(HOSTILE));
     assert.strictEqual(await page.locator("img").count(), 0);
+    await page.click("#tab-radios");
+    assert.strictEqual(await page.locator("#radio-rows tr").count(), 6);
+    assert.strictEqual(await page.locator("#radio-rows tr.flagged").count(), 1);
+    assert.ok((await page.locator("#radio-rows tr.flagged").textContent()).includes("not JSON: 1"));
+    assert.strictEqual(await page.locator("#devices-page").isVisible(), false);
+    if (shots) await page.screenshot({ path: path.join(shots, "radios.png") });
+    await page.click("#tab-devices");
     assert.deepStrictEqual((await column(page, "Name flags")).filter(Boolean), ["cut short"]);
     assert.strictEqual(await page.locator("#rows tr.flagged").count(), 1);
     assert.strictEqual(await page.locator("#notice").textContent(), "1 message rejected (proxy_a 1).");
