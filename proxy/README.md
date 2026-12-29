@@ -22,7 +22,8 @@ packages:
   ble_tracker: github://100-Ton-Robot/ble-beacon-tracker/proxy/ble-proxy-ethernet.yaml@dev
 ```
 
-The board also needs an `mqtt:` block naming your broker (the one the app uses), and `api:` for Home Assistant.
+The board also needs an `mqtt:` block naming your broker (the one the app uses), a `time:` component, and `api:`
+for Home Assistant. What can be changed: [the app's docs](../tracker/DOCS.md#adding-an-esphome-radio).
 If you don't already use MQTT on it, these settings keep it to this one job:
 
 ```yaml
@@ -47,7 +48,8 @@ that second's adverts, and how many there were (`n`).
 ```
 
 No more than 128 addresses are held at once, to protect the board's memory; in a very busy place some are left
-out of a given second. `timestamp` means little without a `time:` component; the app uses the time of arrival.
+out of a given second. The board needs a `time:` component (for example `platform: sntp`): the app refuses a
+message whose `timestamp` is further from its own clock than *Allowed clock difference*.
 
 **This is the address of every Bluetooth device in range, sent to your broker.**
 

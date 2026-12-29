@@ -13,11 +13,84 @@ Help*. The GitHub links below are the newest versions, for reading before you in
 - An MQTT broker. With the **Mosquitto** add-on there is nothing to set: the app takes the broker from Home
   Assistant. For another broker, set *MQTT broker host* (and user and password) in the configuration.
 - At least one radio publishing to that broker:
-  - **ESPHome proxy:** add the package in
-    [`proxy/`](https://github.com/100-Ton-Robot/ble-beacon-tracker/tree/dev/proxy) to its configuration.
+  - **ESPHome proxy:** add this project's package to its configuration, see *Adding an ESPHome radio* below.
   - **Mast:** see [`gateway/`](https://github.com/100-Ton-Robot/ble-beacon-tracker/tree/dev/gateway).
 
 Radios are found from their topics. Nothing needs to be listed here.
+
+## Adding an ESPHome radio
+
+A package from this project makes an ESPHome board report what it hears to the app, and keeps it a Bluetooth
+proxy for Home Assistant. It works on any ESP32 that ESPHome supports and needs ESPHome 2026.9.0 or newer.
+
+Add this to the board's YAML, then install it. For a Wi-Fi board:
+
+```yaml
+packages:
+  ble_tracker: github://100-Ton-Robot/ble-beacon-tracker/proxy/ble-proxy-wifi.yaml@dev
+```
+
+For an Ethernet board, use `ble-proxy-ethernet.yaml` in place of `ble-proxy-wifi.yaml`. If the board already has
+`packages:`, add the `ble_tracker:` line under it.
+
+The board's own YAML also needs:
+
+```yaml
+api:                     # for Home Assistant
+
+mqtt:                    # the same broker the app uses
+  broker: !secret mqtt_broker
+  username: !secret mqtt_username
+  password: !secret mqtt_password
+  discovery: false       # these three are for a board that had no MQTT before:
+  log_topic: null        #   no duplicate entities, no logs over MQTT,
+  reboot_timeout: 0s     #   no reboot while the broker is down
+
+time:                    # required: the app refuses messages from a board whose clock is off
+  - platform: sntp
+```
+
+The radio then appears in the app under the board's ESPHome `name`. Nothing is set in the app.
+
+### What you can change
+
+The package has no substitutions. Put these in the board's own YAML, where they win over the package:
+
+| Setting | Package value | What it does |
+| --- | --- | --- |
+| `esp32_ble_tracker: scan_parameters: active:` | `false` | `true` also asks devices for more data, such as names some only give on request. Some sensor integrations need it. |
+| `esp32_ble_tracker: scan_parameters: interval:` and `window:` | ESPHome's own | How much of the time the board listens. More hears more; on a Wi-Fi board it leaves Wi-Fi less radio time. |
+| `bluetooth_proxy: active:` | ESPHome's own | Whether Home Assistant may open connections to devices through the board. |
+
+For example:
+
+```yaml
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+    interval: 320ms
+    window: 160ms
+
+bluetooth_proxy:
+  active: false
+```
+
+Leave these as the package has them:
+
+- On Wi-Fi boards, `power_save_mode: none`, `post_connect_roaming: false` and `continuous: false`. They stop
+  single-core boards such as the ESP32-C3 rebooting. The package starts scanning itself once Wi-Fi is up.
+- Write any `on_ble_advertise:`, `interval:` or `globals:` of your own as lists (with `-`). Written as a single
+  mapping, yours replaces the package's: for `on_ble_advertise:` it still validates, and **nothing is sent**.
+- The package uses the ids `ble_tracker_windows`, `ble_tracker_windows_type` and `ble_tracker_scanning`.
+
+Fixed in the package: one message a second for each address, with the median signal of that second, and at most
+128 addresses at once.
+
+The topic is `esphome/<name>/sensor/ble/state`, whatever the board's `topic_prefix`. *Proxy topic pattern* in the
+app must match it, so change that only for radios that publish somewhere else.
+
+ESPHome keeps a downloaded copy of a package for a day, so a change to it can take that long to reach your next
+install.
 
 ## The live table
 
