@@ -1,7 +1,7 @@
 configuration:
   live_table:
     name: Live table
-    description: The web page. Off leaves the rest of the app running.
+    description: The device table on the web page. Off, the page shows only the radios; the app keeps running.
   ha_names:
     name: Names from Home Assistant
     description: >-

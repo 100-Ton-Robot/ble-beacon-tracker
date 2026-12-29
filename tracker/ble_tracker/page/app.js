@@ -101,6 +101,7 @@
     else if (view && view.broker === false) notices.push("Not connected to the MQTT broker.");
     else if (view && !view.ts) notices.push("Starting\u2026");
     if (view && view.dropped) notices.push(`${view.dropped} readings left out: too many devices or radios.`);
+    if (view && view.devices_off) notices.push("The device table is turned off (live_table: false).");
     const rejected = view && rejectedText(view.bad_messages, view.rejected);
     if (rejected) notices.push(rejected);
     const clock = view && clockText(view.clock_off);
@@ -150,6 +151,9 @@
 
   function draw() {
     drawNotice();
+    const off = Boolean(view && view.devices_off);      // live_table: false
+    if (off) tab = "radios";
+    $("tab-devices").hidden = off;
     const onRadios = tab === "radios";
     $("devices-page").hidden = onRadios;
     $("radios-page").hidden = !onRadios;
@@ -167,7 +171,7 @@
       drawRows(cols);
     }
     const button = $("record");
-    button.hidden = !view.can_record;
+    button.hidden = !view.can_record;      // not sent with the live table off
     button.disabled = !answered;
     text(button, view.recording ? "Stop recording" : "Start recording");
     button.classList.toggle("on", view.recording);

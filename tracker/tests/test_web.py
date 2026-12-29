@@ -6,7 +6,7 @@ import urllib.request
 import pytest
 
 from ble_tracker import mqtt
-from ble_tracker.app import App, Settings
+from ble_tracker.app import App, Settings, dumps
 from ble_tracker.web import FILES, PAGE, POST_HEADER, LiveTable
 
 HEARD = b'{"timestamp":100,"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"<img src=x onerror=alert(1)>"}'
@@ -67,13 +67,19 @@ def test_record_needs_the_header(table):
 
 
 @pytest.mark.parametrize("table", [{"enabled": False}], indirect=True)
-def test_turned_off(table):
-    table.publish(b'{"ts":1}')
+def test_turned_off_leaves_the_radios(table):
+    app = App()
+    app.handle("esphome/proxy_a/sensor/ble/state", HEARD, False, 100.0)
+    app.tick(101.0)
+    table.publish(dumps(dict(app.view, broker=True, something_new="C0:FF:EE:00:00:01")))
     table.command = lambda c: pytest.fail("a command got through")
-    status, _, body = fetch(table, "/")
-    assert status == 200 and b"live_table: false" in body
-    assert fetch(table, "/api/state")[0] == fetch(table, "/app.js")[0] == 404
-    assert b"help.html" in body and fetch(table, "/help.html")[0] == fetch(table, "/style.css")[0] == 200
+    for path in ("/", "/app.js", "/table.js", "/style.css", "/help.html"):
+        assert fetch(table, path)[0] == 200
+    status, _, body = fetch(table, "/api/state")
+    view = json.loads(body)
+    assert status == 200 and view["devices_off"] and view["accounts"]["proxy_a"]["accepted"] == 1
+    assert view["radios"]["proxy_a"]["online"]
+    assert b"C0:FF:EE" not in body and b"onerror" not in body and "devices" not in view
     assert fetch(table, "/api/record", b"start", {POST_HEADER: "1"})[0] == 404
 
 

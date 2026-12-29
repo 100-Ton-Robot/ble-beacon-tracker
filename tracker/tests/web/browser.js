@@ -184,8 +184,14 @@ async function main() {
 
     server = await serve("--off");
     const off = await open(browser, server.port, [], "light");
-    assert.match(await off.locator("body").textContent(), /turned off/);
-    assert.strictEqual(await off.locator("table").count(), 0);
+    await off.locator("#radio-rows tr").first().waitFor();
+    assert.strictEqual(await off.locator("#radio-rows tr").count(), 6);
+    assert.match(await off.locator("#notice").textContent(), /device table is turned off/);
+    for (const hidden of ["#tab-devices", "#devices-page", "#filter", "#export", "#record"]) {
+      assert.strictEqual(await off.locator(hidden).isVisible(), false, hidden);
+    }
+    assert.strictEqual(await off.locator("#rows tr").count(), 0);
+    assert.ok(!(await off.content()).includes("02:00:00"));
     console.log("ok turned off");
   } finally {
     server.stop();

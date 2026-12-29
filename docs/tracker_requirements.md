@@ -108,7 +108,8 @@ A web page inside Home Assistant (ingress).
 - Sort by any column; filter by address or name.
 - A header shows each radio as online or offline, with its message rate.
 - A device leaves the table after `expire_seconds` without being heard (default 60).
-- **Turned off with `live_table: false`.** The rest of the app carries on.
+- **Turned off with `live_table: false`.** The rest of the app carries on. The page still shows the radios' counts
+  and clock offsets, which hold nothing about any device.
 
 ## Heard by enough radios (`min_radios`)
 

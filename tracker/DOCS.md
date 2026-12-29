@@ -26,6 +26,9 @@ and sector, strongest, last heard. Click a column to sort; type to filter by add
 each radio as online or offline with its message rate. A device leaves the table after being silent for
 *Forget a device after*.
 
+The **Radios** tab counts each radio's messages and clock offsets. With *Live table* off, the page shows only that
+tab: no device data is sent to it, and recording can't be started from it.
+
 A bearing is in degrees from the mast's sector 0 until you give the mast's compass heading under *Mast headings*:
 
 ```yaml

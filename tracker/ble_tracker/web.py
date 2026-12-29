@@ -1,8 +1,11 @@
 """The live table: a small web server for one page (ble_tracker/page/) and its data.
 
+With the live table off the page still shows the radios: their data holds nothing about any device.
+
 It runs on its own thread and only ever sees a finished snapshot (bytes), so the app needs no locks. Every
 path is relative, so the page works under Home Assistant's ingress, which puts it below a path of its own.
 """
+import json
 import logging
 import sys
 import threading
@@ -16,8 +19,9 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/table.js": ("table.js", "text/javascript; charset=utf-8"),
          "/style.css": ("style.css", "text/css; charset=utf-8"),
          "/help.html": ("help.html", "text/html; charset=utf-8")}
-# Served with the live table off too: they hold nothing about any device
-ALWAYS = ("/help.html", "/style.css")
+# All that is sent with the live table off. A list of what may go, so that anything added later stays in
+RADIO_KEYS = ("v", "online", "version", "ts", "radios", "accounts", "max_clock_skew_s", "rejected", "clock_off",
+              "bad_messages", "dropped", "broker", "recording")
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                                "base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
@@ -27,9 +31,6 @@ HEADERS = {
 }
 # A page from somewhere else can't set this header on a request here, so it can't start a recording
 POST_HEADER = "X-BLE-Tracker"
-OFF = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>BLE tracker</title>'
-       b"<p>The live table is turned off (<code>live_table: false</code>). The app is still running.</p>"
-       b'<p><a href="help.html">Help</a></p></html>')
 log = logging.getLogger(__name__)
 
 
@@ -43,7 +44,7 @@ class _Server(ThreadingHTTPServer):
 
 class LiveTable:
     def __init__(self, host, port, enabled=True, allow=None):
-        """`allow`: the only client addresses answered, or None for any. `enabled` False: the off page."""
+        """`allow`: the only client addresses answered, or None for any. `enabled` False: radios only."""
         self.enabled, self.allow = enabled, None if allow is None else frozenset(allow)
         self.command = None             # callable(b"start" or b"stop") -> taken
         self.snapshot = b"{}"
@@ -57,6 +58,10 @@ class LiveTable:
         self._thread = None
 
     def publish(self, snapshot):
+        if not self.enabled:
+            view = json.loads(snapshot)
+            view = {k: view[k] for k in RADIO_KEYS if k in view}
+            snapshot = json.dumps(dict(view, devices_off=True), separators=(",", ":")).encode("utf-8")
         self.snapshot = snapshot        # one assignment: a reader gets the old one or the new one
 
     def start(self):
@@ -100,10 +105,7 @@ class _Handler(BaseHTTPRequestHandler):
         path = self._path()
         if path is None:
             return
-        if not self.live.enabled and path not in ALWAYS:
-            if path == "/":
-                return self._send(200, OFF, FILES["/"][1])
-        elif path == "/api/state":
+        if path == "/api/state":
             return self._send(200, self.live.snapshot, "application/json")
         elif path in FILES:
             name, kind = FILES[path]
