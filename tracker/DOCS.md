@@ -48,7 +48,12 @@ mqtt:                    # the same broker the app uses
 
 time:                    # required: the app refuses messages from a board whose clock is off
   - platform: sntp
+    servers:             # optional, up to 3; without this, 0, 1 and 2.pool.ntp.org
+      - 192.168.1.1      # for example your router, if it serves NTP
 ```
+
+Set `servers:` to use a time server of your own, for example where the boards have no internet access. It is best
+if the boards and the machine running the app take their time from the same place.
 
 The radio then appears in the app under the board's ESPHome `name`. Nothing is set in the app.
 
