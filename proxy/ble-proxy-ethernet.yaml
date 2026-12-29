@@ -3,3 +3,10 @@
 
 packages:
   ble_tracker_common: !include common.yaml
+
+# No Wi-Fi to share the radio with, so listen all the time (ESPHome's default here is 30 ms of 320). A node's own
+# settings win
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 320ms
+    window: 320ms

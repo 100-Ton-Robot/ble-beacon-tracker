@@ -18,6 +18,8 @@ wifi:
 esp32_ble_tracker:
   scan_parameters:
     continuous: false     # not at boot: the interval below starts it
+    interval: 320ms
+    window: 160ms         # listen half the time: Wi-Fi shares the radio. A node's own settings win
 
 globals:
   # true at boot, so that the first pass stops a scan the node's own settings may have started

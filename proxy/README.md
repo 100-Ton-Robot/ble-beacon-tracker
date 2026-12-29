@@ -55,6 +55,8 @@ message whose `timestamp` is further from its own clock than *Allowed clock diff
 
 ## Notes
 
+- **Scan time.** Wi-Fi boards listen 160 ms of every 320 ms, as Wi-Fi shares the radio; Ethernet boards listen all
+  the time. A board's own `scan_parameters` win.
 - **Passive scanning.** Names that devices only give on request are not seen. A sensor integration that needs
   active scanning can set `esp32_ble_tracker: scan_parameters: {active: true}`; your settings win.
 - **Wi-Fi boards** get the fixes for single-core boards rebooting (see `ble-proxy-wifi.yaml`): no roaming

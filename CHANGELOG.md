@@ -6,6 +6,12 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Proxy package: scan time set by board type (2026-12-29)
+
+- Changed: Wi-Fi boards listen 160 ms of every 320 ms (ESPHome's default was all 320), Ethernet boards all 320 ms
+  (was 30). A node's own `scan_parameters` win.
+- Changed: the docs say how to add an ESPHome radio, what can be changed, and that a `time:` component is required.
+
 ### Tracker 0.11.2: notes on the settings (2026-12-29)
 
 - Changed: the add-on's options say what values are suggested and what changing them does.
