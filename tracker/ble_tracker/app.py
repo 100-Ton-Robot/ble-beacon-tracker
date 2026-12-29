@@ -14,7 +14,7 @@ from .recorder import Recorder
 from .state import RATE_S, State
 from .watch import Watch
 
-VERSION = "0.11.1"
+VERSION = "0.11.2"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 

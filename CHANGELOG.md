@@ -6,6 +6,10 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.11.2: notes on the settings (2026-12-29)
+
+- Changed: the add-on's options say what values are suggested and what changing them does.
+
 ### Tracker 0.11.1: recent clock offsets, radio noise option (2026-12-29)
 
 - Added: add-on option `noise_db` for heat maps: how far a signal is expected to stray from the model. Default 6.

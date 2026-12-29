@@ -32,19 +32,27 @@ configuration:
       SVG viewBox). Empty covers the radios and 5 m round them.
   grid_step_m:
     name: Heat map cell size (metres)
-    description: Empty chooses it from the size of the window, 0.5 m or more.
+    description: >-
+      Suggested: leave empty, which picks 0.5 m or more from the size of the window. 0.5 gives a finer map; 2 a
+      coarser, lighter one. Half the size means four times the cells and more processor time. A finer map is not a
+      more accurate one.
   noise_db:
     name: Radio noise (dB)
     description: >-
-      For heat maps: how far a signal is expected to stray from the distance model, 3 to 30. Higher spreads the map
-      over a wider area, which is more honest where walls and furniture are in the way. Empty uses 6.
+      How far a signal strays from the distance model (3 to 30, empty uses 6). Suggested: 10 to 15 indoors. 6 gives a
+      small map that is usually wrong about being so sure; higher gives a wider, more honest one. In one test house,
+      the true spot was inside the 90 % area 13 % of the time at 6, 40 % at 10 and 61 % at 15.
   filter_weight:
     name: Filter weighting
     description: >-
-      With zones in the site file: how much each second of signals counts, 0.05 to 1. Higher follows the radios
-      more quickly and jumps more; lower is steadier and slower. Empty uses 0.5.
+      With zones in the site file: how much each second of signals counts (0.05 to 1, empty uses 0.5). Suggested:
+      leave empty. Raise towards 1 if the map lags behind a moving device; lower towards 0.1 if it jumps about, at
+      the cost of following more slowly.
   window_seconds:
     name: Averaging window (seconds)
+    description: >-
+      Signals are averaged over this long. Suggested: 5 to 10. Shorter follows a moving device sooner; longer is
+      steadier and lags more. Without zones in the site file it is what steadies the heat map.
   max_clock_skew_seconds:
     name: Allowed clock difference (seconds)
     description: >-
@@ -52,6 +60,8 @@ configuration:
       log say which radios this happens to. Timestamps are whole seconds, so keep it at 2 or more.
   expire_seconds:
     name: Forget a device after (seconds)
+    description: >-
+      Suggested: 60. Longer keeps devices that advertise rarely in the table, and also keeps ones that have left.
   record_dir:
     name: Recordings folder
     description: Under /share. A recording holds the address of every device in range.
