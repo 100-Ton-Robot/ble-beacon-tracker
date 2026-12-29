@@ -68,8 +68,16 @@ The package has no substitutions. Put these in the board's own YAML, where they 
 | Setting | Package value | What it does |
 | --- | --- | --- |
 | `esp32_ble_tracker: scan_parameters: active:` | `false` | `true` also asks devices for more data, such as names some only give on request. Some sensor integrations need it. |
-| `esp32_ble_tracker: scan_parameters: interval:` and `window:` | ESPHome's own | How much of the time the board listens. More hears more; on a Wi-Fi board it leaves Wi-Fi less radio time. |
+| `esp32_ble_tracker: scan_parameters: interval:` and `window:` | ESPHome's own | How much of the time the board listens: `window` out of every `interval`. More hears more. See the warning below. |
 | `bluetooth_proxy: active:` | ESPHome's own | Whether Home Assistant may open connections to devices through the board. |
+
+All the scan settings are in ESPHome's
+[esp32_ble_tracker documentation](https://esphome.io/components/esp32_ble_tracker/).
+
+> **Warning, boards on Wi-Fi:** Wi-Fi and Bluetooth share one radio. A `window` close to `interval` leaves Wi-Fi
+> little time, and the board may drop off the network, miss updates or respond slowly. Recent ESPHome versions
+> make `window` equal to `interval` on a Wi-Fi board if you don't set it. If a board has trouble, lower `window`,
+> for example to half of `interval` as below. Ethernet boards don't share the radio this way.
 
 For example:
 
