@@ -17,6 +17,8 @@ from .recording import Message
 
 PREFIX, SUFFIX = "run-", ".jsonl.gz"
 MAX_BYTES = 200 * 1024 * 1024     # one hour's recording stops here, so a flood can't fill the disk
+BAD_MAX = 100           # rejected messages kept in an hour: enough to see a fault, not to fill a disk
+BAD_BYTES = 4096
 HOLD_S = 60.0           # how long a message waits for its device to be heard strongly enough
 HOLD_MAX = 100_000      # messages waiting; past this the oldest are decided early
 FORGET_S = 3600.0       # a device silent this long has to be heard strongly again
@@ -35,6 +37,7 @@ class Recorder:
         self.full = None            # the hour whose recording reached MAX_BYTES
         self.retry = self.flush_due = 0.0
         self.held = deque()         # (Message, address or None)
+        self.bad_hour, self.bad = None, 0
         self.strong = {}            # address -> when last heard, for those heard at min_rssi or stronger
         self.due = {}               # (radio, sector, address, kind) -> when its next reading is wanted
         self.buckets = {}           # mast rssi topic -> (first arrival, [decoded payloads])
@@ -77,7 +80,7 @@ class Recorder:
             e = events[0]
             if self._wanted_now((e.radio, e.sector, e.address, type(e)), now):
                 self.held.append((message, e.address))
-        else:       # online, and bad messages: they explain faults
+        elif events or self._keep_bad(message):    # online, and bad messages: they explain faults
             self.held.append((message, None))
         while len(self.held) > HOLD_MAX:
             self._release()
@@ -100,6 +103,14 @@ class Recorder:
                 self._failed(now, e)
             self.strong = {a: t for a, t in self.strong.items() if now - t < FORGET_S}
             self.due = {k: t for k, t in self.due.items() if t > now}
+
+    def _keep_bad(self, message):
+        if _hour(message.t) != self.bad_hour:
+            self.bad_hour, self.bad = _hour(message.t), 0
+        if self.bad >= BAD_MAX or len(message.payload) > BAD_BYTES:
+            return False
+        self.bad += 1
+        return True
 
     def _wanted_now(self, key, now):
         due = self.due.get(key, 0.0)

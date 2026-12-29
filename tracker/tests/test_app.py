@@ -11,7 +11,7 @@ from conftest import TRACKER
 
 SAMPLE = TRACKER / "sample"
 PROXY = "esphome/proxy_a/sensor/ble/state"
-HEARD = b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"tag"}'
+HEARD = b'{"timestamp":100,"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"tag"}'
 
 
 def reports(**settings):

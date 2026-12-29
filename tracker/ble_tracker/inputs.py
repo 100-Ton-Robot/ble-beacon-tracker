@@ -1,11 +1,20 @@
 """MQTT messages -> events. Everything here comes off the network: anything unexpected raises BadMessage."""
+import base64
 import json
 import re
 from dataclasses import dataclass
 
 ADDRESS = re.compile(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}\Z")
+ADDRESS64 = re.compile(r"[A-Za-z0-9+/]{8}\Z")      # 6 bytes in base64: case matters
 NAME_MAX = 64
 PAYLOAD_MAX = 64 * 1024     # about a thousand devices in one mast bucket
+PROXY_MAX = 512             # one device from a proxy is about 200 bytes
+PROXY_COUNT_MAX = 32        # adverts a proxy puts into one message
+TIME_SKEW_S = 300.0         # how far a proxy's clock may be from ours
+# What was wrong with a device's name: the message's `f`. A radio sets the first two, only this app the third.
+NAME_CUT, NAME_REPLACED, NAME_SANITIZED = 1, 2, 4
+FLAGS_MAX = 0xFFFF          # bits not known here are kept
+JOINER = "\u200d"          # not printable to Python, but part of many emoji
 
 
 class BadMessage(ValueError):
@@ -23,6 +32,7 @@ class Heard:
     random: bool = None       # None: the source doesn't say
     name: str = ""
     tx_1m: int = None
+    flags: int = 0
 
 
 @dataclass(frozen=True)
@@ -38,6 +48,7 @@ class Named:
     sector: int
     address: str
     name: str
+    flags: int = 0
 
 
 @dataclass(frozen=True)
@@ -67,8 +78,16 @@ class Parser:
         return [f"{mast}/online", f"{mast}/+/online", f"{mast}/+/rssi", f"{mast}/+/adv/+",
                 self.proxy_topic.replace("{name}", "+")]
 
-    def parse(self, topic, payload, retain=False):
-        """-> a list of events; empty for a topic that isn't wanted and for retained readings."""
+    def radio(self, topic):
+        """The radio a wanted topic is from."""
+        m = self.mast.match(topic) or self.proxy.match(topic)
+        return m["name"] if m else "?"
+
+    def parse(self, topic, payload, retain=False, now=None):
+        """-> a list of events; empty for a topic that isn't wanted and for retained readings.
+
+        `now`: when the message arrived, to check a proxy's timestamp against; None: not checked.
+        """
         m = self.mast.match(topic)
         if m:
             radio, what = m["name"], m["what"]
@@ -85,16 +104,10 @@ class Parser:
                 return [Alive(radio, sector)] + self._bucket(radio, sector, _json(payload))
             d = _json(payload)
             address = "%s:%s:%s:%s:%s:%s" % tuple(what[4 + i:6 + i] for i in range(0, 12, 2))
-            return [Named(radio, sector, address, _name(d.get("name", "")))]
+            return [Named(radio, sector, address, *_name(d.get("name", "")))]
         m = self.proxy.match(topic)
         if m and not retain:
-            d = _json(payload)
-            # n: how many adverts `rssi` stands for (the ESPHome package sends their median once a second)
-            random_ = d.get("random")       # absent from proxies that don't say
-            if random_ is not None and not isinstance(random_, bool):
-                raise BadMessage("bad address type")
-            return [Heard(m["name"], None, _address(d.get("address")), _rssi(d.get("rssi")), _count(d.get("n", 1)),
-                          random_, name=_name(d.get("name", "")))]
+            return [_proxy(m["name"], payload, now)]
         return []
 
     def _bucket(self, radio, sector, d):
@@ -111,6 +124,41 @@ class Parser:
             out.append(Heard(radio, sector, _address(address), _rssi(mean), _count(count), random_,
                              tx_1m=None if tx_1m is None else int(_rssi(tx_1m))))
         return out
+
+
+def _proxy(radio, payload, now):
+    """One device from a proxy. Anyone on the broker can publish this: every field is checked."""
+    if len(payload) > PROXY_MAX:
+        raise BadMessage("too long")
+    d = _json(payload)
+    address = _proxy_address(d.get("address"))
+    rssi = _rssi(d.get("rssi"))
+    count = _count(d.get("n", 1), PROXY_COUNT_MAX)     # adverts `rssi` is the median of
+    _timestamp(d.get("timestamp"), now)
+    random_ = d.get("random")       # absent from proxies that don't say
+    if random_ is not None and not isinstance(random_, bool):
+        raise BadMessage("bad address type")
+    flags = d.get("f", 0)
+    if isinstance(flags, bool) or not isinstance(flags, int) or not 0 <= flags <= FLAGS_MAX:
+        raise BadMessage("bad flags")
+    name, sanitized = _name(d.get("name", ""))
+    return Heard(radio, None, address, rssi, count, random_, name=name,
+                 flags=flags & ~NAME_SANITIZED | sanitized)
+
+
+def _proxy_address(v):
+    """Colon hex, or the 6 bytes in base64 -> upper-case colon hex."""
+    if isinstance(v, str) and ADDRESS64.match(v):
+        return base64.b64decode(v).hex(":").upper()
+    return _address(v)
+
+
+def _timestamp(v, now):
+    # NaN, infinity and huge integers fail the first test
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v < 1e12:
+        raise BadMessage("no timestamp")
+    if now is not None and not now - TIME_SKEW_S <= v <= now + TIME_SKEW_S:
+        raise BadMessage("timestamp too far from our clock")
 
 
 def _json(payload):
@@ -138,13 +186,17 @@ def _rssi(v):
     return float(v)
 
 
-def _count(v):
-    if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 100000:
+def _count(v, most=100000):
+    if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= most:
         raise BadMessage("not a number of adverts")
     return v
 
 
 def _name(v):
+    """-> (the name as it is safe to show, NAME_SANITIZED if something had to go, else 0)."""
     if not isinstance(v, str):
         raise BadMessage("name is not text")
-    return "".join(c for c in v if c.isprintable())[:NAME_MAX]
+    clean = "".join(c for c in v if c.isprintable() or c == JOINER)
+    # U+FFFD: bytes that were not UTF-8 (see _json)
+    changed = clean != v or len(clean) > NAME_MAX or "\ufffd" in clean
+    return clean[:NAME_MAX], NAME_SANITIZED if changed else 0

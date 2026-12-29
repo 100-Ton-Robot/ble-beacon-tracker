@@ -15,11 +15,12 @@ default). With a site file the app also publishes `<prefix>/grid` and `<prefix>/
 ```json
 {"v":1,"online":true,"version":"0.1.0","ts":1770000002.0,
  "radios":{"mast1":{"type":"mast","online":true,"rate":15.6},"proxy_a":{"type":"proxy","online":true,"rate":6.1}},
- "bad_messages":0,"dropped":0,"recording":false}
+ "rejected":{},"bad_messages":0,"dropped":0,"recording":false}
 ```
 
 `rate` is messages a second over the last 10 s. `dropped` counts readings left out because there were too many
-devices (more than 2000) or radios. After the app has gone, the message is only `v`, `online` and `version`.
+devices (more than 2000) or radios. `rejected` counts, for each radio, the messages refused since the app started
+(see [What a proxy may send](#what-a-proxy-may-send)). After the app has gone, the message is only `v`, `online` and `version`.
 
 ## devices
 
@@ -33,6 +34,7 @@ devices (more than 2000) or radios. After the app has gone, the message is only 
 | Field | Meaning |
 | --- | --- |
 | `name` | Advertised name, or empty |
+| `flags` | Only when something was wrong with the name; see below. Stays until the device goes |
 | `kind` | `public`, `static`, `private`, `non-resolvable` or `reserved`, with `likely ` when no radio says the address type; `fixed (seen 2 h)` once heard longer than addresses change |
 | `ha` | `{device_id, name, area}` from Home Assistant; absent when it doesn't know the address or isn't asked |
 | `random` | Random (true) or public address; null when only proxies hear it |
@@ -45,6 +47,43 @@ devices (more than 2000) or radios. After the app has gone, the message is only 
 
 A bearing is worked out again only when a sector's mean moves more than 1 dB from the values it was worked
 out from, or the sectors heard or working change.
+
+## What a proxy may send
+
+The app **reads** `esphome/<radio>/sensor/ble/state` (the `proxy_topic` setting), one device a message:
+
+```json
+{"timestamp":1770000000,"address":"qrvM3e7/","rssi":-70,"name":"tag","n":3,"random":true,"f":2}
+```
+
+Anyone on the broker can publish there, so every field is checked. A message that fails is refused whole.
+
+| Key | Accepted |
+| --- | --- |
+| whole message | A JSON object of at most 512 bytes |
+| `timestamp` | Required. Unix seconds, within 300 s of the app's clock |
+| `address` | `AA:BB:CC:DD:EE:FF`, or the 6 bytes in standard base64 (8 characters, case matters) |
+| `rssi` | A number, -130 to 30 |
+| `n` | Adverts behind `rssi`: 1 to 32; 1 when absent |
+| `name` | Text; may be absent |
+| `random` | True or false; may be absent |
+| `f` | Flags, a whole number from 0 to 65535; 0 when absent |
+
+### Name flags
+
+| Value | Set by | Meaning |
+| --- | --- | --- |
+| 1 | radio | The name was over 29 bytes, or claimed more than the packet held |
+| 2 | radio | Invalid UTF-8 or control characters were replaced by `?` |
+| 4 | app | The app removed or cut something itself: non-printable characters, or more than 64 characters |
+
+The app ignores 4 from a radio and keeps values it does not know. The page marks a flagged device's row.
+
+### Log
+
+The add-on's log gets a line for each flagged device once a day (UTC), and at most one line an hour counting the
+refused messages by radio and reason, never their content. After 100 such lines in a day it stops until the next.
+A recording keeps at most 100 refused messages an hour.
 
 ## How good the bearing is
 

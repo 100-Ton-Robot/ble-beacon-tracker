@@ -6,6 +6,23 @@ const LIMIT = 500;  // rows drawn: a busy place has more, and the filter finds t
 const byName = (a, b) => a.localeCompare(b, "en", { numeric: true });
 const sectorLabel = (key) => key.replace(/\/([0-2])$/, " S$1");
 
+// The bits of a device's `flags`, in words
+function flagText(flags) {
+  const words = [[1, "cut short"], [2, "bad characters"], [4, "cleaned here"]]
+    .filter(([bit]) => flags & bit).map(([, word]) => word);
+  const unknown = flags & ~7;
+  if (unknown) words.push("unknown 0x" + unknown.toString(16));
+  return words.join(", ");
+}
+
+// What the app has rejected since it started: {radio: count} -> a sentence, or ""
+function rejectedText(total, radios) {
+  if (!total) return "";
+  const worst = Object.entries(radios || {}).sort((a, b) => b[1] - a[1] || byName(a[0], b[0]));
+  const listed = worst.slice(0, 5).map(([radio, n]) => radio + " " + n).join(", ");
+  return `${total} ${total === 1 ? "message" : "messages"} rejected` + (listed ? ` (${listed}${worst.length > 5 ? ", \u2026" : ""})` : "") + ".";
+}
+
 // The view's radios -> the table's columns
 function columns(view) {
   const radios = view.radios || {};
@@ -22,6 +39,11 @@ function columns(view) {
   if ((view.devices || []).some((d) => d.ha)) {
     out.push({ id: "area", label: "Home Assistant\nArea", value: (d) => (d.ha && d.ha.area) || null });
     out.push({ id: "device", label: "Home Assistant\nDevice ID", value: (d) => (d.ha && d.ha.device_id) || null });
+  }
+  // only when a device has had something wrong with its name
+  if ((view.devices || []).some((d) => d.flags)) {
+    out.push({ id: "flags", label: "Name flags", title: "What was wrong with the advertised name",
+      value: (d) => (d.flags ? flagText(d.flags) : null) });
   }
   // hasOwn: a radio's name comes off the network and may be "constructor"
   const at = (object, key) => (Object.hasOwn(object, key) ? object[key] : null);
@@ -119,5 +141,5 @@ function toCsv(view, cols, devices) {
 const csvName = (ts) => "ble-tracker-" + utc(ts).replace(/[-:]/g, "").replace("T", "-") + ".csv";
 
 if (typeof module !== "undefined") {
-  module.exports = { LIMIT, columns, strongest, cellText, arrange, toCsv, csvName };
+  module.exports = { LIMIT, flagText, rejectedText, columns, strongest, cellText, arrange, toCsv, csvName };
 }

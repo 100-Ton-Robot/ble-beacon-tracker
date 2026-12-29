@@ -116,8 +116,8 @@ radios:
 <h2 id="app_messages-status">status</h2>
 <pre><code>{"v":1,"online":true,"version":"0.1.0","ts":1770000002.0,
  "radios":{"mast1":{"type":"mast","online":true,"rate":15.6},"proxy_a":{"type":"proxy","online":true,"rate":6.1}},
- "bad_messages":0,"dropped":0,"recording":false}</code></pre>
-<p><code>rate</code> is messages a second over the last 10 s. <code>dropped</code> counts readings left out because there were too many devices (more than 2000) or radios. After the app has gone, the message is only <code>v</code>, <code>online</code> and <code>version</code>.</p>
+ "rejected":{},"bad_messages":0,"dropped":0,"recording":false}</code></pre>
+<p><code>rate</code> is messages a second over the last 10 s. <code>dropped</code> counts readings left out because there were too many devices (more than 2000) or radios. <code>rejected</code> counts, for each radio, the messages refused since the app started (see <a href="#app_messages-what-a-proxy-may-send">What a proxy may send</a>). After the app has gone, the message is only <code>v</code>, <code>online</code> and <code>version</code>.</p>
 <h2 id="app_messages-devices">devices</h2>
 <pre><code>{"v":1,"ts":1770000002.0,"devices":[
  {"address":"C0:FF:EE:00:00:01","name":"","random":true,"last_heard":1770000001.9,
@@ -126,6 +126,7 @@ radios:
 <table>
 <tr><th>Field</th><th>Meaning</th></tr>
 <tr><td><code>name</code></td><td>Advertised name, or empty</td></tr>
+<tr><td><code>flags</code></td><td>Only when something was wrong with the name; see below. Stays until the device goes</td></tr>
 <tr><td><code>kind</code></td><td><code>public</code>, <code>static</code>, <code>private</code>, <code>non-resolvable</code> or <code>reserved</code>, with <code>likely </code> when no radio says the address type; <code>fixed (seen 2 h)</code> once heard longer than addresses change</td></tr>
 <tr><td><code>ha</code></td><td><code>{device_id, name, area}</code> from Home Assistant; absent when it doesn't know the address or isn't asked</td></tr>
 <tr><td><code>random</code></td><td>Random (true) or public address; null when only proxies hear it</td></tr>
@@ -137,6 +138,31 @@ radios:
 <tr><td><code>masts.&lt;name&gt;.sectors</code></td><td>Sectors that heard it, 1 to 3</td></tr>
 </table>
 <p>A bearing is worked out again only when a sector's mean moves more than 1 dB from the values it was worked out from, or the sectors heard or working change.</p>
+<h2 id="app_messages-what-a-proxy-may-send">What a proxy may send</h2>
+<p>The app <strong>reads</strong> <code>esphome/&lt;radio&gt;/sensor/ble/state</code> (the <code>proxy_topic</code> setting), one device a message:</p>
+<pre><code>{"timestamp":1770000000,"address":"qrvM3e7/","rssi":-70,"name":"tag","n":3,"random":true,"f":2}</code></pre>
+<p>Anyone on the broker can publish there, so every field is checked. A message that fails is refused whole.</p>
+<table>
+<tr><th>Key</th><th>Accepted</th></tr>
+<tr><td>whole message</td><td>A JSON object of at most 512 bytes</td></tr>
+<tr><td><code>timestamp</code></td><td>Required. Unix seconds, within 300 s of the app's clock</td></tr>
+<tr><td><code>address</code></td><td><code>AA:BB:CC:DD:EE:FF</code>, or the 6 bytes in standard base64 (8 characters, case matters)</td></tr>
+<tr><td><code>rssi</code></td><td>A number, -130 to 30</td></tr>
+<tr><td><code>n</code></td><td>Adverts behind <code>rssi</code>: 1 to 32; 1 when absent</td></tr>
+<tr><td><code>name</code></td><td>Text; may be absent</td></tr>
+<tr><td><code>random</code></td><td>True or false; may be absent</td></tr>
+<tr><td><code>f</code></td><td>Flags, a whole number from 0 to 65535; 0 when absent</td></tr>
+</table>
+<h3 id="app_messages-name-flags">Name flags</h3>
+<table>
+<tr><th>Value</th><th>Set by</th><th>Meaning</th></tr>
+<tr><td>1</td><td>radio</td><td>The name was over 29 bytes, or claimed more than the packet held</td></tr>
+<tr><td>2</td><td>radio</td><td>Invalid UTF-8 or control characters were replaced by <code>?</code></td></tr>
+<tr><td>4</td><td>app</td><td>The app removed or cut something itself: non-printable characters, or more than 64 characters</td></tr>
+</table>
+<p>The app ignores 4 from a radio and keeps values it does not know. The page marks a flagged device's row.</p>
+<h3 id="app_messages-log">Log</h3>
+<p>The add-on's log gets a line for each flagged device once a day (UTC), and at most one line an hour counting the refused messages by radio and reason, never their content. After 100 such lines in a day it stops until the next. A recording keeps at most 100 refused messages an hour.</p>
 <h2 id="app_messages-how-good-the-bearing-is">How good the bearing is</h2>
 <p>It uses a simulated antenna pattern, not a measured one. On simulated data the median error is about 18 degrees and 90 % are within about 50. The stated spread held the truth about 86 % of the time, so it is a little too sure. The simulator uses the same pattern and noise the solver assumes: <strong>a real mast will do worse</strong>, until calibration exists.</p>
 </section>

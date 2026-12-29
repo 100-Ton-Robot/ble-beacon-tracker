@@ -79,6 +79,9 @@ async function main() {
     // Hostile name: shown as text, makes no element, runs nothing
     assert.ok((await column(page, "Name")).includes(HOSTILE));
     assert.strictEqual(await page.locator("img").count(), 0);
+    assert.deepStrictEqual((await column(page, "Name flags")).filter(Boolean), ["cut short"]);
+    assert.strictEqual(await page.locator("#rows tr.flagged").count(), 1);
+    assert.strictEqual(await page.locator("#notice").textContent(), "1 message rejected (proxy_a 1).");
     console.log("ok hostile name");
 
     for (const label of ["Address", "Name", "mast1 S0", "proxy_a", "Strongest", "Last heard"]) {

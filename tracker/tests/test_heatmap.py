@@ -19,7 +19,7 @@ TOPIC = "ble-tracker/heatmap/C0FFEE000001"
 
 def hear(app, now, signals, address=ADDRESS):
     for radio, rssi in signals.items():
-        payload = json.dumps({"address": address, "rssi": rssi, "n": 3}).encode()
+        payload = json.dumps({"timestamp": now, "address": address, "rssi": rssi, "n": 3}).encode()
         app.handle(f"esphome/{radio}/sensor/ble/state", payload, False, now)
 
 

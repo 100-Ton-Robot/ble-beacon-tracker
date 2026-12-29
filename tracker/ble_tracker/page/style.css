@@ -29,6 +29,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
 th { position: sticky; top: 0; background: var(--head); vertical-align: bottom; }
 th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: pre; }
+tr.flagged td { background: color-mix(in srgb, var(--bad) 18%, transparent); }
 td.number { text-align: right; font-variant-numeric: tabular-nums; }
 td bdi { display: inline-block; max-width: 22em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 a { color: inherit; }

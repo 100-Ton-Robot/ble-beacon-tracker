@@ -84,6 +84,7 @@
         td.className = c.numeric ? "number" : "";
         text(td.firstChild, cellText(c, device));
       });
+      tr.classList.toggle("flagged", Boolean(device.flags));
       if (body.children[i] !== tr) body.insertBefore(tr, body.children[i] || null);
     });
     let count = `${all.length} devices`;
@@ -99,6 +100,8 @@
     else if (view && view.broker === false) notices.push("Not connected to the MQTT broker.");
     else if (view && !view.ts) notices.push("Starting\u2026");
     if (view && view.dropped) notices.push(`${view.dropped} readings left out: too many devices or radios.`);
+    const rejected = view && rejectedText(view.bad_messages, view.rejected);
+    if (rejected) notices.push(rejected);
     text($("notice"), notices.join(" "));
     $("notice").hidden = !notices.length;
   }

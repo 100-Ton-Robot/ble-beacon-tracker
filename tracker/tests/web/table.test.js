@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { columns, strongest, cellText, arrange, toCsv, csvName } = require("../../ble_tracker/page/table.js");
+const { columns, strongest, cellText, arrange, toCsv, csvName, flagText, rejectedText } = require("../../ble_tracker/page/table.js");
 
 const view = {
   ts: 100,
@@ -79,4 +79,19 @@ test("csv: numbers bare, names kept from running as formulas, times in UTC", () 
   assert.strictEqual(lines[1],
     '02:00:00:00:00:01,"\'=1+1,""x""",static,90,12,,,,-60.5,p,-60.5,2026-12-28T12:50:46Z');
   assert.strictEqual(csvName(view.ts), "ble-tracker-20261228-125046Z.csv");
+});
+
+test("name flags: a column only when a device has one, in words", () => {
+  assert.ok(!cols.some((c) => c.id === "flags"));
+  const flagged = { ...view, devices: [{ ...view.devices[0], flags: 5 }, view.devices[1]] };
+  const column = columns(flagged).find((c) => c.id === "flags");
+  assert.strictEqual(cellText(column, flagged.devices[0]), "cut short, cleaned here");
+  assert.strictEqual(cellText(column, flagged.devices[1]), "");
+  assert.strictEqual(flagText(10), "bad characters, unknown 0x8");
+});
+
+test("rejected messages", () => {
+  assert.strictEqual(rejectedText(0, {}), "");
+  assert.strictEqual(rejectedText(1, {}), "1 message rejected.");
+  assert.strictEqual(rejectedText(9, { a: 2, b: 7 }), "9 messages rejected (b 7, a 2).");
 });

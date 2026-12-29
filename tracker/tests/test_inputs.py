@@ -1,7 +1,9 @@
+import json
+
 import pytest
 
 from ble_tracker import recording
-from ble_tracker.inputs import Alive, BadMessage, Heard, Named, Online, Parser
+from ble_tracker.inputs import NAME_SANITIZED, Alive, BadMessage, Heard, Named, Online, Parser
 from ble_tracker.state import MAX_DEVICES, State
 from conftest import TRACKER
 
@@ -27,20 +29,20 @@ def test_events():
     assert P.parse("bletracker/mast1/2/online", b"offline", True) == [Online("mast1", 2, False)]
     assert P.parse("bletracker/mast1/1/rssi", b'{"devs":[]}') == [Alive("mast1", 1)]
     assert P.parse("bletracker/mast1/1/adv/C0FFEE000001", b'{"name":"a\\u0007b"}') == [
-        Named("mast1", 1, "C0:FF:EE:00:00:01", "ab")]
+        Named("mast1", 1, "C0:FF:EE:00:00:01", "ab", NAME_SANITIZED)]
 
 
 def test_proxy_count():
     assert P.parse(PROXY, GOOD[:-1] + b',"n":7}')[0].count == 7
     state = State()
-    state.add(P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-60,"n":3}'), 0)
-    state.add(P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-80}'), 1)
+    state.add(P.parse(PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-60,"n":3}'), 0)
+    state.add(P.parse(PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-80}'), 1)
     [device] = state.devices.values()
     assert state.signals(device, 1) == {("proxy_a", None): (-65.0, 4)}      # weighted by n
 
 
 def test_name_cut_inside_a_character_keeps_the_reading():
-    [heard] = P.parse(PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"caf\xc3"}')
+    [heard] = P.parse(PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"caf\xc3"}')
     assert heard.rssi == -70 and heard.name.startswith("caf")
 
 
@@ -56,17 +58,17 @@ def test_retained_readings_and_other_topics_are_ignored():
     (PROXY, b"[1]"),
     (PROXY, b"\xff"),
     (PROXY, b"[" * 100000),
-    (PROXY, b'{"address":"x","rssi":-70}'),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":0}'),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":2.5}'),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"n":true}'),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":NaN}'),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":"-70"}'),
+    (PROXY, b'{"timestamp":1,"address":"x","rssi":-70}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-70,"n":0}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-70,"n":2.5}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-70,"n":true}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":NaN}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":"-70"}'),
     ("bletracker/mast1/0/rssi", b'{"devs":[["C0:FF:EE:00:00:01",true]]}'),
     ("bletracker/mast1/0/rssi", b'{"devs":[["C0:FF:EE:00:00:01",true,0,-70,-70,0,null]]}'),
     ("bletracker/mast1/online", b"maybe"),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":1' + b"0" * 400 + b"}"),
-    (PROXY, b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"' + b"x" * 70000 + b'"}'),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":1' + b"0" * 400 + b"}"),
+    (PROXY, b'{"timestamp":1,"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"' + b"x" * 70000 + b'"}'),
 ])
 def test_bad(topic, payload):
     with pytest.raises(BadMessage):
@@ -94,3 +96,81 @@ def test_flood_is_capped():
     state = State()
     state.add([Heard("p", None, str(i), -70, 1) for i in range(MAX_DEVICES + 5)], 0)
     assert len(state.devices) == MAX_DEVICES and state.dropped == 5
+
+
+def heard(now=None, **fields):
+    d = dict({"timestamp": 1000, "address": "C0:FF:EE:00:00:01", "rssi": -70}, **fields)
+    [event] = P.parse(PROXY, json.dumps({k: v for k, v in d.items() if v is not None}).encode(), now=now)
+    return event
+
+
+@pytest.mark.parametrize("sent", ["wP/uAAAB", "C0:FF:EE:00:00:01", "c0:ff:ee:00:00:01"])
+def test_both_address_forms(sent):
+    assert heard(address=sent).address == "C0:FF:EE:00:00:01"
+
+
+def test_base64_keeps_its_case_and_symbols():
+    assert heard(address="qrvM3e7/").address == "AA:BB:CC:DD:EE:FF"
+    assert heard(address="++++////").address == "FB:EF:BE:FF:FF:FF"
+    assert heard(address="QRVM3E7/").address != heard(address="qrvM3e7/").address
+
+
+@pytest.mark.parametrize("sent, flags", [(0, 0), (1, 1), (2, 2), (3, 3), (4, 0), (7, 3), (8, 8), (65535, 65531)])
+def test_flags_from_a_radio(sent, flags):
+    """Bit 2 is this app's own; bits it doesn't know are kept."""
+    assert heard(f=sent).flags == flags
+
+
+@pytest.mark.parametrize("name, shown", [
+    ("a\x00b", "ab"), ("a\u202eb", "ab"), ("a\ud800b", "ab"), ("a\ufffdb", "a\ufffdb"), ("x" * 65, "x" * 64)])
+def test_name_sanitized_and_flagged(name, shown):
+    event = heard(name=name, f=1)
+    assert (event.name, event.flags) == (shown, 1 | NAME_SANITIZED)
+
+
+@pytest.mark.parametrize("name", ["", "Pixel", "x" * 64, "caf\u00e9", "\U0001f468\u200d\U0001f4bb"])
+def test_ordinary_names_are_not_flagged(name):
+    event = heard(name=name)
+    assert (event.name, event.flags) == (name, 0)
+
+
+@pytest.mark.parametrize("fields, reason", [
+    ({"address": "qrvM3e7"}, "not an address"),
+    ({"address": "qrvM3e7/AAAA"}, "not an address"),
+    ({"address": "qrvM3e7="}, "not an address"),
+    ({"address": "qrvM3e7_"}, "not an address"),
+    ({"address": "AABBCCDDEEFF"}, "not an address"),
+    ({"timestamp": None}, "no timestamp"),
+    ({"timestamp": "1000"}, "no timestamp"),
+    ({"timestamp": True}, "no timestamp"),
+    ({"timestamp": float("inf")}, "no timestamp"),
+    ({"timestamp": 10 ** 100}, "no timestamp"),
+    ({"timestamp": 1301}, "too far"),
+    ({"timestamp": 699}, "too far"),
+    ({"n": 33}, "number of adverts"),
+    ({"f": "1"}, "bad flags"),
+    ({"f": True}, "bad flags"),
+    ({"f": -1}, "bad flags"),
+    ({"f": 65536}, "bad flags"),
+    ({"name": 5}, "not text"),
+    ({"random": 1}, "address type"),
+    ({"more": "x" * 500}, "too long"),
+])
+def test_proxy_rejections(fields, reason):
+    with pytest.raises(BadMessage, match=reason):
+        heard(now=1000.0, **fields)
+
+
+def test_clock_difference_allowed():
+    assert heard(now=1000.0, timestamp=700) and heard(now=1000.0, timestamp=1300)
+
+
+def test_flags_stay_until_the_device_goes():
+    state = State(window_s=5, expire_s=60)
+    state.add([heard(name="a\x01")], 0)
+    state.add([heard(name="a")], 1)
+    [device] = state.devices.values()
+    assert device.flags == NAME_SANITIZED and device.name == "a"
+    state.expire(100)
+    state.add([heard()], 100)
+    assert [d.flags for d in state.devices.values()] == [0]

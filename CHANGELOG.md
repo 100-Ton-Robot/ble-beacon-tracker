@@ -6,6 +6,15 @@ when the image was built, where known.
 
 ## Unreleased
 
+### Tracker 0.11.0: checked input, name flags (2026-12-29)
+
+- Added: proxy addresses may also be 6 bytes in base64.
+- Added: name flags (`f`), shown in the table and CSV, and a count of refused messages.
+- Added: the log tells of flagged devices and refused messages, with daily limits.
+- **Changed:** a proxy message is refused without a `timestamp` within 300 s of the app's clock, over 512 bytes,
+  or with more than 32 adverts.
+- Changed: a recording keeps at most 100 refused messages an hour.
+
 ### Tracker 0.10.0: Help page (2026-12-28)
 
 - Added: a **Help** page in the web UI with the site file, MQTT message, heat map and recording format docs.

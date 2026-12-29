@@ -9,7 +9,7 @@ from ble_tracker import mqtt
 from ble_tracker.app import App, Settings
 from ble_tracker.web import FILES, PAGE, POST_HEADER, LiveTable
 
-HEARD = b'{"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"<img src=x onerror=alert(1)>"}'
+HEARD = b'{"timestamp":100,"address":"C0:FF:EE:00:00:01","rssi":-70,"name":"<img src=x onerror=alert(1)>"}'
 
 
 @pytest.fixture

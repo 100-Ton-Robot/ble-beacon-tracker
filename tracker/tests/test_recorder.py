@@ -8,7 +8,7 @@ T = 1770000000.0        # 02:40 UTC
 
 
 def heard(app, t, address, rssi, radio="proxy_a"):
-    payload = json.dumps({"address": address, "rssi": rssi, "n": 3}).encode()
+    payload = json.dumps({"timestamp": t, "address": address, "rssi": rssi, "n": 3}).encode()
     app.handle(f"esphome/{radio}/sensor/ble/state", payload, False, t)
 
 

@@ -30,7 +30,8 @@ def main():
             if m.t > now:
                 break
             app.handle(m.topic, m.payload, m.retain, m.t)
-        heard = dumps({"address": "02:00:00:00:00:FF", "rssi": -60, "name": HOSTILE})
+        heard = dumps({"timestamp": int(now), "address": "02:00:00:00:00:FF", "rssi": -60, "name": HOSTILE, "f": 1})
+        app.handle("esphome/proxy_a/sensor/ble/state", b"junk", False, now)
         app.handle("esphome/proxy_a/sensor/ble/state", heard, False, now)
 
         table = LiveTable("127.0.0.1", 0, enabled="--off" not in sys.argv)

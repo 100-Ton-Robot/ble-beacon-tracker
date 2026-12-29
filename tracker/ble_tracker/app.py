@@ -12,8 +12,9 @@ from .kind import Kinds
 from .recording import Message
 from .recorder import Recorder
 from .state import RATE_S, State
+from .watch import Watch
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -48,6 +49,7 @@ class App:
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.bad = 0
+        self.watch = Watch()
         self.kinds = Kinds()
         self.names = None       # ha_names.Names, when the add-on is told to use Home Assistant's
         self.view = None        # what the live table shows, made by tick()
@@ -77,13 +79,17 @@ class App:
                 self.record(payload.strip().lower(), now)
             return
         try:
-            events = self.parser.parse(topic, payload, retain)
-        except BadMessage:
+            events = self.parser.parse(topic, payload, retain, now)
+        except BadMessage as e:
             self.bad += 1
+            self.watch.reject(self.parser.radio(topic), str(e))
             events = []
         else:
             if not events:
                 return
+            for e in events:
+                if getattr(e, "flags", 0):
+                    self.watch.flagged(e.radio, e.address, e.flags, e.name, now)
         if self.recorder:
             self.recorder.add(Message(now, topic, payload, retain), events)     # bad ones too
         self.state.add(events, now)
@@ -113,6 +119,8 @@ class App:
                             for (radio, sector), (rssi, _) in sorted(signals.items(), key=lambda kv: str(kv[0]))},
                  "masts": {}}
             d["kind"] = self.kinds.of(address, device.random, device.last_heard)
+            if device.flags:
+                d["flags"] = device.flags
             if self.names and self.names.get(address):
                 d["ha"] = self.names.get(address)
             for mast, listening in masts:
@@ -147,6 +155,7 @@ class App:
             radios[name] = {"type": r.type, "online": r.is_online(now, self.settings.expire_seconds),
                             "rate": round(rate, 1)}
         return {"v": 1, "online": True, "version": VERSION, "ts": round(now, 3), "radios": radios,
+                "rejected": self.watch.rejected,
                 "bad_messages": self.bad, "dropped": self.state.dropped,
                 "recording": bool(self.recorder and self.recorder.recording)}
 
@@ -154,6 +163,7 @@ class App:
         """Once a second: [(topic, payload, retain)] to publish."""
         if self.recorder:
             self.recorder.tick(now)
+        self.watch.tick(now)
         devices = self.devices(now)
         status = self.status(now)
         self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,

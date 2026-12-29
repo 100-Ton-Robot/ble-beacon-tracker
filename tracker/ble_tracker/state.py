@@ -26,6 +26,7 @@ class Device:
     def __init__(self, address):
         self.address, self.name, self.random, self.tx_1m = address, "", None, None
         self.last_heard = 0.0
+        self.flags = 0              # every name flag seen since the device appeared
         self.readings = {}          # (radio, sector) -> deque of (time, rssi, count)
 
 
@@ -76,6 +77,7 @@ class State:
             device = self._device(e.address, now)
             if device is None:
                 continue
+            device.flags |= e.flags
             if e.name:
                 device.name = e.name
             if isinstance(e, Named):

@@ -31,7 +31,7 @@ def test_named_in_the_devices_message():
     app.names = ha_names.Names("t", lambda token: ha_names.parse(ANSWER))
     app.names.refresh()
     for address in ("AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:09"):
-        app.handle("esphome/proxy_a/sensor/ble/state", json.dumps({"address": address, "rssi": -60}).encode(),
+        app.handle("esphome/proxy_a/sensor/ble/state", json.dumps({"timestamp": 100, "address": address, "rssi": -60}).encode(),
                    False, 100.0)
     one, other = app.devices(100.5)["devices"]
     assert one["ha"]["area"] == "Hall" and "ha" not in other

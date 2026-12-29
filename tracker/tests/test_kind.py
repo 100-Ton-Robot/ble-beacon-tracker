@@ -24,5 +24,5 @@ def test_heard_long_enough_is_fixed():
 def test_the_proxy_says():
     app = App()
     app.handle("esphome/proxy_a/sensor/ble/state",
-               json.dumps({"address": "AA:BB:CC:DD:EE:01", "rssi": -60, "random": False}).encode(), False, 100.0)
+               json.dumps({"timestamp": 100, "address": "AA:BB:CC:DD:EE:01", "rssi": -60, "random": False}).encode(), False, 100.0)
     assert app.devices(100.5)["devices"][0]["kind"] == "public"
