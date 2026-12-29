@@ -144,8 +144,8 @@ def test_ordinary_names_are_not_flagged(name):
     ({"timestamp": True}, "bad timestamp"),
     ({"timestamp": float("inf")}, "bad timestamp"),
     ({"timestamp": 10 ** 100}, "bad timestamp"),
-    ({"timestamp": 1301}, "too far"),
-    ({"timestamp": 699}, "too far"),
+    ({"timestamp": 1006}, "too far"),
+    ({"timestamp": 994}, "too far"),
     ({"n": 33}, "number of adverts"),
     ({"f": "1"}, "bad flags"),
     ({"f": True}, "bad flags"),
@@ -161,7 +161,9 @@ def test_proxy_rejections(fields, reason):
 
 
 def test_clock_difference_allowed():
-    assert heard(now=1000.0, timestamp=700) and heard(now=1000.0, timestamp=1300)
+    assert heard(now=1000.0, timestamp=995) and heard(now=1000.0, timestamp=1005)
+    wide = Parser(time_skew_s=60)
+    assert wide.parse(PROXY, b'{"timestamp":1060,"address":"C0:FF:EE:00:00:01","rssi":-70}', now=1000.0)
 
 
 def test_flags_stay_until_the_device_goes():

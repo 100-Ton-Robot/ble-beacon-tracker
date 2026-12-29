@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 
 from .bearing import SENSITIVITY_DBM, BearingSolver
-from .inputs import BadMessage, Parser
+from .inputs import TIME_SKEW_S, BadMessage, Parser
 from .kind import Kinds
 from .recording import Message
 from .recorder import Recorder
@@ -23,6 +23,7 @@ class Settings:
     prefix: str = "ble-tracker"
     mast_prefix: str = "bletracker/{name}"
     proxy_topic: str = "esphome/{name}/sensor/ble/state"
+    max_clock_skew_s: float = TIME_SKEW_S     # a proxy's message with a timestamp further off is refused
     window_s: float = 5.0
     expire_seconds: float = 60.0
     sensitivity_dbm: float = SENSITIVITY_DBM
@@ -45,7 +46,7 @@ class App:
     def __init__(self, settings=None):
         self.settings = settings or Settings()
         s = self.settings
-        self.parser = Parser(s.mast_prefix, s.proxy_topic)
+        self.parser = Parser(s.mast_prefix, s.proxy_topic, s.max_clock_skew_s)
         self.state = State(s.window_s, s.expire_seconds)
         self.solver = BearingSolver(sensitivity_dbm=s.sensitivity_dbm)
         self.bad = 0
@@ -82,7 +83,7 @@ class App:
             events = self.parser.parse(topic, payload, retain, now)
         except BadMessage as e:
             self.bad += 1
-            self.watch.reject(self.parser.radio(topic), str(e))
+            self.watch.reject(self.parser.radio(topic), str(e), getattr(e, "offset", None))
             events = []
         else:
             if not events:
@@ -155,7 +156,7 @@ class App:
             radios[name] = {"type": r.type, "online": r.is_online(now, self.settings.expire_seconds),
                             "rate": round(rate, 1)}
         return {"v": 1, "online": True, "version": VERSION, "ts": round(now, 3), "radios": radios,
-                "rejected": self.watch.rejected,
+                "rejected": self.watch.rejected, "clock_off": self.watch.clock,
                 "bad_messages": self.bad, "dropped": self.state.dropped,
                 "recording": bool(self.recorder and self.recorder.recording)}
 

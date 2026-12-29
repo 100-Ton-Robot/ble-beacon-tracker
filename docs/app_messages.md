@@ -15,12 +15,13 @@ default). With a site file the app also publishes `<prefix>/grid` and `<prefix>/
 ```json
 {"v":1,"online":true,"version":"0.1.0","ts":1770000002.0,
  "radios":{"mast1":{"type":"mast","online":true,"rate":15.6},"proxy_a":{"type":"proxy","online":true,"rate":6.1}},
- "rejected":{},"bad_messages":0,"dropped":0,"recording":false}
+ "rejected":{},"clock_off":{},"bad_messages":0,"dropped":0,"recording":false}
 ```
 
 `rate` is messages a second over the last 10 s. `dropped` counts readings left out because there were too many
 devices (more than 2000) or radios. `rejected` counts, for each radio, the messages refused since the app started
-(see [What a proxy may send](#what-a-proxy-may-send)). After the app has gone, the message is only `v`, `online` and `version`.
+(see [What a proxy may send](#what-a-proxy-may-send)). `clock_off` is, for each radio with messages refused for
+their timestamp, `[count, seconds]`: the seconds are the furthest off, positive when the radio is ahead. After the app has gone, the message is only `v`, `online` and `version`.
 
 ## devices
 
@@ -61,7 +62,7 @@ Anyone on the broker can publish there, so every field is checked. A message tha
 | Key | Accepted |
 | --- | --- |
 | whole message | A JSON object of at most 512 bytes |
-| `timestamp` | Unix seconds, within 300 s of the app's clock; when absent, the time the message arrived |
+| `timestamp` | Unix seconds, within 5 s of the app's clock (`max_clock_skew_seconds`); when absent, the time the message arrived |
 | `address` | `AA:BB:CC:DD:EE:FF`, or the 6 bytes in standard base64 (8 characters, case matters) |
 | `rssi` | A number, -130 to 30 |
 | `n` | Adverts behind `rssi`: 1 to 32; 1 when absent |

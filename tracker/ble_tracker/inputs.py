@@ -10,7 +10,7 @@ NAME_MAX = 64
 PAYLOAD_MAX = 64 * 1024     # about a thousand devices in one mast bucket
 PROXY_MAX = 512             # one device from a proxy is about 200 bytes
 PROXY_COUNT_MAX = 32        # adverts a proxy puts into one message
-TIME_SKEW_S = 300.0         # how far a proxy's clock may be from ours
+TIME_SKEW_S = 5.0           # how far a proxy's timestamp may be from our clock, unless set otherwise
 # What was wrong with a device's name: the message's `f`. A radio sets the first two, only this app the third.
 NAME_CUT, NAME_REPLACED, NAME_SANITIZED = 1, 2, 4
 FLAGS_MAX = 0xFFFF          # bits not known here are kept
@@ -19,6 +19,14 @@ JOINER = "\u200d"          # not printable to Python, but part of many emoji
 
 class BadMessage(ValueError):
     pass
+
+
+class ClockOff(BadMessage):
+    REASON = "timestamp too far from our clock"
+
+    def __init__(self, offset):
+        super().__init__(self.REASON)
+        self.offset = offset        # seconds, positive: the radio's clock is ahead
 
 
 @dataclass(frozen=True)
@@ -67,8 +75,9 @@ def _pattern(template):
 
 
 class Parser:
-    def __init__(self, mast_prefix="bletracker/{name}", proxy_topic="esphome/{name}/sensor/ble/state"):
-        self.mast_prefix, self.proxy_topic = mast_prefix, proxy_topic
+    def __init__(self, mast_prefix="bletracker/{name}", proxy_topic="esphome/{name}/sensor/ble/state",
+                 time_skew_s=TIME_SKEW_S):
+        self.mast_prefix, self.proxy_topic, self.time_skew_s = mast_prefix, proxy_topic, time_skew_s
         mast = _pattern(mast_prefix).pattern
         self.mast = re.compile(mast + r"/(?:(?P<sector>[0-2])/)?(?P<what>rssi|online|adv/[0-9A-F]{12})\Z")
         self.proxy = re.compile(_pattern(proxy_topic).pattern + r"\Z")
@@ -107,7 +116,7 @@ class Parser:
             return [Named(radio, sector, address, *_name(d.get("name", "")))]
         m = self.proxy.match(topic)
         if m and not retain:
-            return [_proxy(m["name"], payload, now)]
+            return [_proxy(m["name"], payload, now, self.time_skew_s)]
         return []
 
     def _bucket(self, radio, sector, d):
@@ -126,7 +135,7 @@ class Parser:
         return out
 
 
-def _proxy(radio, payload, now):
+def _proxy(radio, payload, now, skew_s):
     """One device from a proxy. Anyone on the broker can publish this: every field is checked."""
     if len(payload) > PROXY_MAX:
         raise BadMessage("too long")
@@ -135,7 +144,7 @@ def _proxy(radio, payload, now):
     rssi = _rssi(d.get("rssi"))
     count = _count(d.get("n", 1), PROXY_COUNT_MAX)     # adverts `rssi` is the median of
     if "timestamp" in d:        # without one, the message counts as of when it arrived
-        _timestamp(d["timestamp"], now)
+        _timestamp(d["timestamp"], now, skew_s)
     random_ = d.get("random")       # absent from proxies that don't say
     if random_ is not None and not isinstance(random_, bool):
         raise BadMessage("bad address type")
@@ -154,12 +163,12 @@ def _proxy_address(v):
     return _address(v)
 
 
-def _timestamp(v, now):
+def _timestamp(v, now, skew_s):
     # NaN, infinity and huge integers fail the first test
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v < 1e12:
         raise BadMessage("bad timestamp")
-    if now is not None and not now - TIME_SKEW_S <= v <= now + TIME_SKEW_S:
-        raise BadMessage("timestamp too far from our clock")
+    if now is not None and not now - skew_s <= v <= now + skew_s:
+        raise ClockOff(v - now)
 
 
 def _json(payload):

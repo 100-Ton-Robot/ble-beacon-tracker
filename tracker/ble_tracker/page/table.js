@@ -23,6 +23,14 @@ function rejectedText(total, radios) {
   return `${total} ${total === 1 ? "message" : "messages"} rejected` + (listed ? ` (${listed}${worst.length > 5 ? ", \u2026" : ""})` : "") + ".";
 }
 
+// Radios whose messages were refused for their timestamps: {radio: [count, seconds off]} -> a sentence, or ""
+function clockText(radios) {
+  const worst = Object.entries(radios || {}).sort((a, b) => b[1][0] - a[1][0] || byName(a[0], b[0]));
+  const listed = worst.slice(0, 5).map(([radio, [n, off]]) =>
+    `${radio} ${n}, up to ${off > 0 ? "+" : ""}${Math.round(off)} s`).join("; ");
+  return listed ? `Clock off: ${listed}${worst.length > 5 ? "; \u2026" : ""}.` : "";
+}
+
 // The view's radios -> the table's columns
 function columns(view) {
   const radios = view.radios || {};
@@ -141,5 +149,5 @@ function toCsv(view, cols, devices) {
 const csvName = (ts) => "ble-tracker-" + utc(ts).replace(/[-:]/g, "").replace("T", "-") + ".csv";
 
 if (typeof module !== "undefined") {
-  module.exports = { LIMIT, flagText, rejectedText, columns, strongest, cellText, arrange, toCsv, csvName };
+  module.exports = { LIMIT, flagText, rejectedText, clockText, columns, strongest, cellText, arrange, toCsv, csvName };
 }

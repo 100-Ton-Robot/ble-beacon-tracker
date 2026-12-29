@@ -80,3 +80,21 @@ def test_few_rejected_messages_are_recorded(tmp_path):
     app.close()
     got = [m.payload for p in sorted(tmp_path.glob("run-*")) for m in recording.read(p)]
     assert got == [b"junk"] * 100
+
+
+def test_clock_off_is_counted_and_logged(caplog):
+    app = App()
+    with caplog.at_level(logging.WARNING):
+        for off in (30, -400, 8, 3):
+            send(app, T, timestamp=int(T) + off)
+        app.tick(T)
+    assert app.status(T)["clock_off"] == {"proxy_a": [3, -400.0]}
+    assert lines(caplog, "rejected") == [
+        "rejected 3 messages: 'proxy_a' timestamp too far from our clock: 3 (up to -400 s)"]
+    assert len(app.devices(T)["devices"]) == 1      # the one 3 s off
+
+
+def test_clock_limit_is_a_setting():
+    app = App(Settings(max_clock_skew_s=60))
+    send(app, T, timestamp=int(T) + 30)
+    assert app.status(T)["clock_off"] == {} and app.bad == 0

@@ -33,6 +33,7 @@ options:
   prefix: ble-tracker
   mast_prefix: bletracker/{name}
   proxy_topic: esphome/{name}/sensor/ble/state
+  max_clock_skew_seconds: 5
 schema:
   live_table: bool
   ha_names: bool
@@ -56,3 +57,4 @@ schema:
   prefix: str
   mast_prefix: str
   proxy_topic: str
+  max_clock_skew_seconds: float(2,3600)

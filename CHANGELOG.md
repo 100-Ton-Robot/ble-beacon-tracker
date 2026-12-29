@@ -9,9 +9,10 @@ when the image was built, where known.
 ### Tracker 0.11.0: checked input, name flags (2026-12-29)
 
 - Added: proxy addresses may also be 6 bytes in base64.
+- Added: the page and the log say which radios have their clock off, and by how much.
 - Added: name flags (`f`), shown in the table and CSV, and a count of refused messages.
 - Added: the log tells of flagged devices and refused messages, with daily limits.
-- **Changed:** a proxy message is refused if its `timestamp` is more than 300 s from the app's clock, if it is
+- **Changed:** a proxy message is refused if its `timestamp` is more than 5 s from the app's clock (option `max_clock_skew_seconds`), if it is
   over 512 bytes, or with more than 32 adverts. `timestamp` may be left out.
 - Changed: a recording keeps at most 100 refused messages an hour.
 

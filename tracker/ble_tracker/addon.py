@@ -51,7 +51,8 @@ def settings_from(options):
     for option, field in (("window_seconds", "window_s"), ("expire_seconds", "expire_seconds"),
                           ("keep_days", "record_keep_days"), ("record_min_rssi", "record_min_rssi"),
                           ("record_always", "record_always"), ("prefix", "prefix"), ("filter_weight", "filter_weight"),
-                          ("mast_prefix", "mast_prefix"), ("proxy_topic", "proxy_topic")):
+                          ("mast_prefix", "mast_prefix"), ("proxy_topic", "proxy_topic"),
+                          ("max_clock_skew_seconds", "max_clock_skew_s")):
         if options.get(option) not in (None, ""):
             setattr(s, field, options[option])
     return s

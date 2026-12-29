@@ -114,3 +114,8 @@ def test_image_is_pinned():
 def test_filter_weight():
     assert addon.settings_from({"filter_weight": 0.2}).filter_weight == 0.2
     assert addon.settings_from({}).filter_weight is None
+
+
+def test_clock_skew():
+    assert addon.settings_from({}).max_clock_skew_s == 5
+    assert addon.settings_from({"max_clock_skew_seconds": 30}).max_clock_skew_s == 30

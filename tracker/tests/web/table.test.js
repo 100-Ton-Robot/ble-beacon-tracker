@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { columns, strongest, cellText, arrange, toCsv, csvName, flagText, rejectedText } = require("../../ble_tracker/page/table.js");
+const { columns, strongest, cellText, arrange, toCsv, csvName, flagText, rejectedText, clockText } = require("../../ble_tracker/page/table.js");
 
 const view = {
   ts: 100,
@@ -94,4 +94,9 @@ test("rejected messages", () => {
   assert.strictEqual(rejectedText(0, {}), "");
   assert.strictEqual(rejectedText(1, {}), "1 message rejected.");
   assert.strictEqual(rejectedText(9, { a: 2, b: 7 }), "9 messages rejected (b 7, a 2).");
+});
+
+test("radios with their clock off", () => {
+  assert.strictEqual(clockText({}), "");
+  assert.strictEqual(clockText({ a: [2, -7.4], b: [9, 402] }), "Clock off: b 9, up to +402 s; a 2, up to -7 s.");
 });

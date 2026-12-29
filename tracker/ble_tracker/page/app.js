@@ -102,6 +102,8 @@
     if (view && view.dropped) notices.push(`${view.dropped} readings left out: too many devices or radios.`);
     const rejected = view && rejectedText(view.bad_messages, view.rejected);
     if (rejected) notices.push(rejected);
+    const clock = view && clockText(view.clock_off);
+    if (clock) notices.push(clock);
     text($("notice"), notices.join(" "));
     $("notice").hidden = !notices.length;
   }
