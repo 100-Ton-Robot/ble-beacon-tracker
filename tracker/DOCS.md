@@ -55,6 +55,10 @@ time:                    # required: the app refuses messages from a board whose
 Set `servers:` to use a time server of your own, for example where the boards have no internet access. It is best
 if the boards and the machine running the app take their time from the same place.
 
+For a time server on your own network, Home Assistant has a community app,
+[chrony](https://github.com/hassio-addons/app-chrony). Install and start it, then put your Home Assistant
+machine's IP address under `servers:`.
+
 The radio then appears in the app under the board's ESPHome `name`. Nothing is set in the app.
 
 ### What you can change
