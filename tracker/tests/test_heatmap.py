@@ -146,3 +146,15 @@ def test_the_add_on_takes_a_site_file_from_share_only():
     assert settings_from({"site_file": ""}).site_file is None
     with pytest.raises(OptionsError):
         settings_from({"site_file": "/share/../etc/passwd"})
+
+
+def test_more_noise_spreads_the_map():
+    def cells_needed(**kw):
+        app = App(Settings(site_file=str(SITE), **kw))
+        hear(app, 1.0, {"proxy_a": -55, "proxy_b": -75, "proxy_c": -80})
+        app.tick(1.0)
+        p = app.heatmaps.sent[ADDRESS]["p"]
+        return int(np.searchsorted(np.cumsum(np.sort(p, axis=None)[::-1]), 0.9))
+
+    assert App(Settings(site_file=str(SITE))).heatmaps.noise_db == 6
+    assert cells_needed(noise_db=15) > cells_needed()

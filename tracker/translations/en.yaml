@@ -33,6 +33,11 @@ configuration:
   grid_step_m:
     name: Heat map cell size (metres)
     description: Empty chooses it from the size of the window, 0.5 m or more.
+  noise_db:
+    name: Radio noise (dB)
+    description: >-
+      For heat maps: how far a signal is expected to stray from the distance model, 3 to 30. Higher spreads the map
+      over a wider area, which is more honest where walls and furniture are in the way. Empty uses 6.
   filter_weight:
     name: Filter weighting
     description: >-

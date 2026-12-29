@@ -119,3 +119,8 @@ def test_filter_weight():
 def test_clock_skew():
     assert addon.settings_from({}).max_clock_skew_s == 5
     assert addon.settings_from({"max_clock_skew_seconds": 30}).max_clock_skew_s == 30
+
+
+def test_noise_db():
+    assert addon.settings_from({"noise_db": 15}).noise_db == 15
+    assert addon.settings_from({}).noise_db is None

@@ -36,6 +36,7 @@ class Settings:
     grid_window: tuple = None           # (x, y, width, height), site units; None: round the radios
     grid_step_m: float = None           # heat map cell size; None: from the size of the grid
     filter_weight: float = None         # how much one second's signals count in the filter; None: its default
+    noise_db: float = None              # how far a signal strays from the radio model, dB; None: the default
 
 
 def dumps(obj):
@@ -63,7 +64,8 @@ class App:
             from .site import load_site
             site = load_site(s.site_file)
             fixed = site.devices
-            self.heatmaps = HeatMaps(site, s.grid_step_m, floor_dbm=s.sensitivity_dbm, window=s.grid_window)
+            self.heatmaps = HeatMaps(site, s.grid_step_m, floor_dbm=s.sensitivity_dbm, window=s.grid_window,
+                                     **({"noise_db": s.noise_db} if s.noise_db else {}))
             if s.filter_weight and self.heatmaps.grid.motion:
                 self.heatmaps.grid.motion.weight = s.filter_weight
         self.recorder = Recorder(s.record_dir, s.record_keep_days, s.record_min_rssi, s.record_always,

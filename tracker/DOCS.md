@@ -87,6 +87,9 @@ and slower.
 
 A new map is only sent when it has changed noticeably, or every 30 s, so a slow drift can look still and then step.
 
+**Radio noise** (3 to 30 dB, default 6, heat maps only): how far a signal is expected to stray from the distance
+model. At 6 the map is usually far too sure of itself; raise it to widen the map.
+
 ### What to expect
 
 These come from replaying three short walks with one beacon in one house, standing about a minute at each spot.
@@ -111,6 +114,16 @@ With a 10 s window:
 | 1.0 | 2.1 m | 0.3 | 1.9 m |
 
 A "jump" is the most likely place moving more than 3 m, or changing floor, within one second.
+
+Radio noise, with a 10 s window and filter weighting 0.5. A region meant to hold the device 90 % of the time should
+hold it in about 90 % of seconds:
+
+| Radio noise | Median error | True spot inside the 90 % region | Size of that region |
+| --- | --- | --- | --- |
+| 6 dB | 2.2 m | 13 % | 7 m2 |
+| 10 dB | 2.1 m | 40 % | 14 m2 |
+| 15 dB | 2.0 m | 61 % | 24 m2 |
+| 20 dB | 2.2 m | 70 % | 28 m2 |
 
 **Suggested:** leave the defaults. If the map lags behind a device, first shorten the window to 5 s, then raise the
 weighting towards 1. If it jumps about, lower the weighting. Lengthening the window mostly adds lag once the filter

@@ -48,6 +48,7 @@ schema:
   grid_window: str?
   grid_step_m: float(0.25,10)?
   filter_weight: float(0.05,1)?
+  noise_db: float(3,30)?
   window_seconds: float(1,60)
   expire_seconds: float(5,3600)
   record_dir: str
