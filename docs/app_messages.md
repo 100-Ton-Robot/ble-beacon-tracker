@@ -61,7 +61,7 @@ Anyone on the broker can publish there, so every field is checked. A message tha
 | Key | Accepted |
 | --- | --- |
 | whole message | A JSON object of at most 512 bytes |
-| `timestamp` | Required. Unix seconds, within 300 s of the app's clock |
+| `timestamp` | Unix seconds, within 300 s of the app's clock; when absent, the time the message arrived |
 | `address` | `AA:BB:CC:DD:EE:FF`, or the 6 bytes in standard base64 (8 characters, case matters) |
 | `rssi` | A number, -130 to 30 |
 | `n` | Adverts behind `rssi`: 1 to 32; 1 when absent |

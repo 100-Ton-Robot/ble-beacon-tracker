@@ -140,11 +140,10 @@ def test_ordinary_names_are_not_flagged(name):
     ({"address": "qrvM3e7="}, "not an address"),
     ({"address": "qrvM3e7_"}, "not an address"),
     ({"address": "AABBCCDDEEFF"}, "not an address"),
-    ({"timestamp": None}, "no timestamp"),
-    ({"timestamp": "1000"}, "no timestamp"),
-    ({"timestamp": True}, "no timestamp"),
-    ({"timestamp": float("inf")}, "no timestamp"),
-    ({"timestamp": 10 ** 100}, "no timestamp"),
+    ({"timestamp": "1000"}, "bad timestamp"),
+    ({"timestamp": True}, "bad timestamp"),
+    ({"timestamp": float("inf")}, "bad timestamp"),
+    ({"timestamp": 10 ** 100}, "bad timestamp"),
     ({"timestamp": 1301}, "too far"),
     ({"timestamp": 699}, "too far"),
     ({"n": 33}, "number of adverts"),
@@ -174,3 +173,9 @@ def test_flags_stay_until_the_device_goes():
     state.expire(100)
     state.add([heard()], 100)
     assert [d.flags for d in state.devices.values()] == [0]
+
+
+def test_timestamp_may_be_absent_but_not_null():
+    assert heard(now=1000.0, timestamp=None)        # the helper leaves it out
+    with pytest.raises(BadMessage, match="bad timestamp"):
+        P.parse(PROXY, b'{"timestamp":null,"address":"C0:FF:EE:00:00:01","rssi":-70}', now=1000.0)

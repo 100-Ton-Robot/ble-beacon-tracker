@@ -145,7 +145,7 @@ radios:
 <table>
 <tr><th>Key</th><th>Accepted</th></tr>
 <tr><td>whole message</td><td>A JSON object of at most 512 bytes</td></tr>
-<tr><td><code>timestamp</code></td><td>Required. Unix seconds, within 300 s of the app's clock</td></tr>
+<tr><td><code>timestamp</code></td><td>Unix seconds, within 300 s of the app's clock; when absent, the time the message arrived</td></tr>
 <tr><td><code>address</code></td><td><code>AA:BB:CC:DD:EE:FF</code>, or the 6 bytes in standard base64 (8 characters, case matters)</td></tr>
 <tr><td><code>rssi</code></td><td>A number, -130 to 30</td></tr>
 <tr><td><code>n</code></td><td>Adverts behind <code>rssi</code>: 1 to 32; 1 when absent</td></tr>

@@ -11,8 +11,8 @@ when the image was built, where known.
 - Added: proxy addresses may also be 6 bytes in base64.
 - Added: name flags (`f`), shown in the table and CSV, and a count of refused messages.
 - Added: the log tells of flagged devices and refused messages, with daily limits.
-- **Changed:** a proxy message is refused without a `timestamp` within 300 s of the app's clock, over 512 bytes,
-  or with more than 32 adverts.
+- **Changed:** a proxy message is refused if its `timestamp` is more than 300 s from the app's clock, if it is
+  over 512 bytes, or with more than 32 adverts. `timestamp` may be left out.
 - Changed: a recording keeps at most 100 refused messages an hour.
 
 ### Tracker 0.10.0: Help page (2026-12-28)

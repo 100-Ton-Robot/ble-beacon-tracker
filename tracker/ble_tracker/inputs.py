@@ -134,7 +134,8 @@ def _proxy(radio, payload, now):
     address = _proxy_address(d.get("address"))
     rssi = _rssi(d.get("rssi"))
     count = _count(d.get("n", 1), PROXY_COUNT_MAX)     # adverts `rssi` is the median of
-    _timestamp(d.get("timestamp"), now)
+    if "timestamp" in d:        # without one, the message counts as of when it arrived
+        _timestamp(d["timestamp"], now)
     random_ = d.get("random")       # absent from proxies that don't say
     if random_ is not None and not isinstance(random_, bool):
         raise BadMessage("bad address type")
@@ -156,7 +157,7 @@ def _proxy_address(v):
 def _timestamp(v, now):
     # NaN, infinity and huge integers fail the first test
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v < 1e12:
-        raise BadMessage("no timestamp")
+        raise BadMessage("bad timestamp")
     if now is not None and not now - TIME_SKEW_S <= v <= now + TIME_SKEW_S:
         raise BadMessage("timestamp too far from our clock")
 
