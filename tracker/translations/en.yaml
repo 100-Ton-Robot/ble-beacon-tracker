@@ -6,6 +6,14 @@ configuration:
     name: Names from Home Assistant
     description: >-
       Show the name, area and device ID Home Assistant has for a Bluetooth address, in the table and the messages.
+  ha_adverts:
+    name: Advertisement data from Home Assistant
+    description: >-
+      Now and then, listen for 20 seconds to what Home Assistant's Bluetooth radios hear, and show each address's
+      maker and device type. Only those two are kept, in memory.
+  ha_adverts_minutes:
+    name: Read advertisement data every (minutes)
+    description: "Suggested: 10. Private addresses change about every 15 minutes."
   mast_headings:
     name: Mast headings
     description: >-

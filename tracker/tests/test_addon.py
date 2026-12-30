@@ -108,7 +108,7 @@ def test_image_is_pinned():
     assert "--require-hashes" in dockerfile
     lines = (TRACKER / "requirements.txt").read_text().replace("\\\n", " ").splitlines()
     packages = [line for line in lines if line and not line.startswith("#")]
-    assert len(packages) == 3 and all("==" in p and "--hash=sha256:" in p for p in packages)
+    assert len(packages) == 4 and all("==" in p and "--hash=sha256:" in p for p in packages)
 
 
 def test_filter_weight():

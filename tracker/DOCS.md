@@ -139,6 +139,13 @@ name there, its area and its device ID, and the `devices` and heat map messages 
 reads them every 10 minutes and changes nothing. Home Assistant gives an add-on no narrower access than its
 whole API, which this app asks for only for this.
 
+With *Advertisement data from Home Assistant* on, the app listens for 20 seconds, every 10 minutes (a setting), to
+what Home Assistant's Bluetooth radios hear, and the table gains **Maker** and **Type**. Only those two are kept, in
+memory: not in recordings or the MQTT messages. For a device Home Assistant knows (with *Names from Home Assistant*
+on) they are its manufacturer and model. Otherwise the maker is the advertised company ID and the type the advertised
+service, which many devices don't send. Company and service names come from Nordic's Bluetooth numbers database
+(`ble_tracker/data/bluetooth_ids.LICENSE`).
+
 **Pause** stops the page refreshing until **Play**; the app carries on listening and recording. **Export to CSV**
 saves the devices that pass the filter, in the order shown, with times in UTC. The file holds device addresses.
 

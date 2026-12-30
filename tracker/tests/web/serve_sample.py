@@ -12,6 +12,7 @@ sys.path.insert(0, str(TRACKER))
 
 from ble_tracker import recording                       # noqa: E402
 from ble_tracker.app import App, Settings, dumps        # noqa: E402
+from ble_tracker.ha_adverts import Adverts, entry   # noqa: E402
 from ble_tracker.ha_names import Names              # noqa: E402
 from ble_tracker.web import LiveTable                   # noqa: E402
 
@@ -23,7 +24,10 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         app = App(Settings(record_dir=folder, mast_headings={"mast1": 30}))
         app.names = Names(None)     # never started: one made-up answer from Home Assistant
-        app.names.found = {"02:00:00:00:00:FF": {"device_id": "0123456789abcdef", "name": "", "area": "Shed"}}
+        app.names.found = {"02:00:00:00:00:FF": {"device_id": "0123456789abcdef", "name": "", "area": "Shed",
+                                                  "manufacturer": "", "model": "Door sensor"}}
+        app.adverts = Adverts(None)
+        app.adverts.found = {"02:00:00:00:00:FF": entry({"manufacturer_data": {"76": "0215"}})}
         now = None
         for m in recording.read(TRACKER / "sample" / "run.jsonl.gz"):
             now = now or m.t + 40

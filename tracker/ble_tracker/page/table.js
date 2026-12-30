@@ -93,6 +93,13 @@ function columns(view) {
     out.push({ id: "area", label: "Home Assistant\nArea", value: (d) => (d.ha && d.ha.area) || null });
     out.push({ id: "device", label: "Home Assistant\nDevice ID", value: (d) => (d.ha && d.ha.device_id) || null });
   }
+  // only when advertisements from Home Assistant are in use
+  if ((view.devices || []).some((d) => d.adv)) {
+    out.push({ id: "maker", label: "Maker", title: "Home Assistant's device, else the advertisement",
+      value: (d) => maker(d) });
+    out.push({ id: "type", label: "Type", title: "Home Assistant's model, else the service it advertises",
+      value: (d) => deviceType(d) });
+  }
   // only when a device has had something wrong with its name
   if ((view.devices || []).some((d) => d.flags)) {
     out.push({ id: "flags", label: "Name flags", title: "What was wrong with the advertised name",
@@ -130,6 +137,10 @@ function columns(view) {
   return out;
 }
 
+// Home Assistant's device knows best, else the advertisement
+const maker = (d) => (d.ha_device && d.ha_device.manufacturer) || (d.adv && d.adv.maker) || null;
+const deviceType = (d) => (d.ha_device && d.ha_device.model) || (d.adv && d.adv.type) || null;
+
 // [radio key, dBm] of the strongest signal, or null
 function strongest(d) {
   let best = null;
@@ -147,7 +158,7 @@ function cellText(column, device) {
 function arrange(devices, column, descending, query) {
   const q = query.trim().toLowerCase();
   const out = devices.filter(
-    (d) => !q || [d.address, d.name, d.ha && d.ha.name, d.ha && d.ha.area]
+    (d) => !q || [d.address, d.name, d.ha && d.ha.name, d.ha && d.ha.area, maker(d), deviceType(d)]
       .some((text) => text && text.toLowerCase().includes(q)));
   const way = descending ? -1 : 1;
   out.sort((a, b) => {

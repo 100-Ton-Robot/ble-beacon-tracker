@@ -14,7 +14,7 @@ from .recorder import Recorder
 from .state import RATE_S, State
 from .watch import Watch
 
-VERSION = "0.11.2"
+VERSION = "0.12.0"
 SAME_DB = 1.0       # a bearing is kept until a sector's mean moves more than this, or the sectors change
 
 
@@ -54,6 +54,7 @@ class App:
         self.watch = Watch()
         self.kinds = Kinds()
         self.names = None       # ha_names.Names, when the add-on is told to use Home Assistant's
+        self.adverts = None     # ha_adverts.Adverts, when the add-on is told to read them
         self.view = None        # what the live table shows, made by tick()
         self.heatmaps = None
         self._grid_due = 0.0
@@ -170,13 +171,24 @@ class App:
         self.watch.tick(now)
         devices = self.devices(now)
         status = self.status(now)
-        self.view = dict(status, devices=devices["devices"], can_record=self.recorder is not None,
+        self.view = dict(status, devices=[self._shown(d) for d in devices["devices"]], can_record=self.recorder is not None,
                          north=sorted(self.settings.mast_headings or {}),
                          max_clock_skew_s=self.settings.max_clock_skew_s,
                          accounts={name: a.report(now) for name, a in self.watch.accounts.items()})
+        if self.adverts:
+            self.adverts.listed = frozenset(self.state.devices)
         out = [(f"{self.settings.prefix}/status", dumps(status), True),
                (f"{self.settings.prefix}/devices", dumps(devices), False)]
         return out + self._heatmaps(now) if self.heatmaps else out
+
+    def _shown(self, device):
+        """A device for the web page: with what Home Assistant has on it, which the messages don't carry."""
+        address, more = device["address"], {}
+        if self.adverts and self.adverts.get(address):
+            more["adv"] = self.adverts.get(address)
+        if self.names and self.names.details(address):
+            more["ha_device"] = self.names.details(address)
+        return dict(device, **more) if more else device
 
     def _heatmaps(self, now):
         prefix, out = self.settings.prefix, []

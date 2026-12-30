@@ -113,3 +113,14 @@ test("radios tab: every radio heard from, refused or not", () => {
   assert.strictEqual(cell("state", b), "");
   assert.strictEqual(cell("last_refused", b), "10 s ago, not JSON");
 });
+
+test("maker and type: Home Assistant's first, else the advertisement's", () => {
+  const d = { ...view.devices[0], adv: { maker: "Apple, Inc.", type: "" } };
+  const cs = columns({ ...view, devices: [d] });
+  const text = (id, device) => cellText(cs.find((c) => c.id === id), device);
+  assert.strictEqual(text("maker", d), "Apple, Inc.");
+  assert.strictEqual(text("type", d), "");
+  const own = { ...d, ha_device: { manufacturer: "Acme", model: "D1" } };
+  assert.strictEqual(text("maker", own), "Acme");
+  assert.strictEqual(text("type", own), "D1");
+});

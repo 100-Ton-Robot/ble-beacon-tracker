@@ -9,6 +9,7 @@ import socket
 import sys
 
 from .app import App, Settings
+from .ha_adverts import Adverts
 from .ha_names import Names
 from .web import LiveTable
 
@@ -115,6 +116,9 @@ def main(path=OPTIONS):
         if options.get("ha_names"):
             app.names = Names(os.environ.get("SUPERVISOR_TOKEN", ""))
             app.names.start()
+        if options.get("ha_adverts"):
+            app.adverts = Adverts(os.environ.get("SUPERVISOR_TOKEN", ""), options.get("ha_adverts_minutes") or 10)
+            app.adverts.start()
         target, user, password, tls = broker(options, lambda: supervisor_mqtt(
             os.environ.get("SUPERVISOR_SOCKET"), os.environ.get("SUPERVISOR_TOKEN", "")))
     except (OSError, ValueError) as e:      # OptionsError and a bad topic pattern are ValueErrors

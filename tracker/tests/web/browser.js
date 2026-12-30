@@ -76,6 +76,10 @@ async function main() {
     }
     console.log("ok Home Assistant headings");
 
+    assert.ok((await column(page, "Maker")).includes("Apple, Inc."));
+    assert.ok((await column(page, "Type")).includes("Door sensor"));
+    console.log("ok maker and type");
+
     // Hostile name: shown as text, makes no element, runs nothing
     assert.ok((await column(page, "Name")).includes(HOSTILE));
     assert.strictEqual(await page.locator("img").count(), 0);
@@ -153,7 +157,7 @@ async function main() {
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export")]);
     assert.match(download.suggestedFilename(), /^ble-tracker-\d{8}-\d{6}Z\.csv$/);
     const csv = require("node:fs").readFileSync(await download.path(), "utf8").split("\r\n");
-    assert.ok(csv[0].startsWith("\ufeffAddress,Name,Address kind,Home Assistant Area,Home Assistant Device ID,"), csv[0]);
+    assert.ok(csv[0].startsWith("\ufeffAddress,Name,Address kind,Home Assistant Area,Home Assistant Device ID,Maker,Type,"), csv[0]);
     assert.strictEqual(csv.length, 3);
     assert.ok(csv[1].includes(",sensor_shed,"), csv[1]);
     await page.fill("#filter", "");
